@@ -1,0 +1,28 @@
+name: Build HydraMenu DLL
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Instalar .NET 6.0
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '6.0.x'
+
+      - name: Restaurar dependencias y compilar
+        run: dotnet build src/HydraMenu.csproj -c Release
+
+      - name: Subir DLL compilado
+        uses: actions/upload-artifact@v4
+        with:
+          name: HydraMenu-dll
+          path: src/bin/Release/net6.0/HydraMenu.dll
