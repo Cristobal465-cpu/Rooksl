@@ -1,4 +1,4 @@
-﻿using HydraMenu.ui.sections;
+using HydraMenu.ui.sections;
 using System;
 using UnityEngine;
 
@@ -8,11 +8,19 @@ namespace HydraMenu.ui
 	{
 		// Current window
 		public KeyCode menuKey = KeyCode.Insert;
-		public bool visible = false;
+		public bool visible = true; // Empieza abierto para verificar que el menú cargó
 		public static float scale = 1.0f;
 
+		// Variables faltantes para arrastrar la ventana principal
 		private bool isDragging = false;
-		private Vector2 mouseDelta = new Vector2();
+		private Vector2 mouseDelta;
+
+		// Botón flotante táctil para Android
+		private Rect toggleButtonRect = new Rect(20, 120, 110, 45);
+		private bool isDraggingButton = false;
+		private bool buttonWasDragged = false;
+		private Vector2 buttonDragOffset;
+		private Vector2 buttonMouseDownPos;
 
 		public static Vector2 windowPosition = new Vector2(250, 100);
 		public static Vector2 WindowSize
@@ -63,92 +71,99 @@ namespace HydraMenu.ui
 
 		public void Update()
 		{
-			Event currentEvent = Event.current;
-			if(currentEvent == null) return;
-
-			// Input::GetKeyDown(KeyCodes.Insert) returns true if you press the dedicated Insert key, but not the numpad Insert key
-			// so we have to rely on Event.current here
-			if(currentEvent.type == EventType.KeyDown && currentEvent.keyCode == menuKey)
+			// Atajo táctil de respaldo: tocar con 3 dedos abre/cierra el menú
+			if (Input.touchCount == 3 && Input.GetTouch(0).phase == TouchPhase.Began)
 			{
 				visible = !visible;
 			}
 
-			// Tool to test the notifications system
-			if(Input.GetKeyDown(KeyCode.F6))
+			if (Input.GetKeyDown(menuKey))
 			{
-				System.Random random = new System.Random();
-				Hydra.notifications.Send("Test", $"The quick brown fox jumps over the lazy dog. {random.Next(0, 100)}");
+				visible = !visible;
 			}
 
-			if(!visible) return;
+			if (!visible) return;
 
-			// Handle changing the current section through arrow keys
-			if(Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.DownArrow))
+			if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.DownArrow))
 			{
 				int offset = Input.GetKeyDown(KeyCode.UpArrow) ? -1 : 1;
-
 				activeTab = (byte)Math.Clamp(activeTab + offset, 0, sections.Length - 1);
 			}
 
-			if(Input.GetKeyDown(KeyCode.PageUp) || Input.GetKeyDown(KeyCode.PageDown))
+			if (Input.GetKeyDown(KeyCode.PageUp) || Input.GetKeyDown(KeyCode.PageDown))
 			{
 				int offset = Input.GetKeyDown(KeyCode.PageUp) ? -1 : 1;
-
 				sections[activeTab].HandleSubsectionMove(offset);
 			}
-
-			HandleBoxMovement();
 		}
 
 		public void OnGUI()
 		{
-			// https://docs.unity3d.com/6000.3/Documentation/Manual/GUIScriptingGuide.html
-			if(!visible) return;
+			// Botón táctil flotante siempre visible (se puede arrastrar o tocar para abrir/cerrar)
+			GUI.skin.button.fontSize = (int)(14 * scale);
+			Event e = Event.current;
+
+			if (e.type == EventType.MouseDown && toggleButtonRect.Contains(e.mousePosition))
+			{
+				isDraggingButton = true;
+				buttonWasDragged = false;
+				buttonMouseDownPos = e.mousePosition;
+				buttonDragOffset = e.mousePosition - new Vector2(toggleButtonRect.x, toggleButtonRect.y);
+			}
+			else if (e.type == EventType.MouseDrag && isDraggingButton)
+			{
+				if (Vector2.Distance(e.mousePosition, buttonMouseDownPos) > 8f)
+				{
+					buttonWasDragged = true;
+				}
+				toggleButtonRect.x = e.mousePosition.x - buttonDragOffset.x;
+				toggleButtonRect.y = e.mousePosition.y - buttonDragOffset.y;
+			}
+			else if (e.type == EventType.MouseUp)
+			{
+				isDraggingButton = false;
+			}
+
+			if (GUI.Button(toggleButtonRect, visible ? "Cerrar Hydra" : "Abrir Hydra") && !buttonWasDragged)
+			{
+				visible = !visible;
+			}
+
+			if (!visible) return;
+
+			HandleBoxMovement();
 
 			GUI.skin.label.fontSize = (int)(13 * scale);
 
 			// Render UI box
 			GUI.Box(new Rect(windowPosition.x, windowPosition.y, WindowSize.x, WindowSize.y), $"{MyPluginInfo.PLUGIN_NAME} - {MyPluginInfo.PLUGIN_VERSION}", Styles.MainBox);
 
-			for(byte i = 0; i < sections.Length; i++)
+			// Renderizar pestañas laterales
+			for (byte i = 0; i < sections.Length; i++)
 			{
-				Section section = sections[i];
-
-				// Add the tab to the left-pane
-				RenderTab(i, section);
-
-				if(i == activeTab)
-				{
-					GUILayout.BeginArea(new Rect(FeaturePanePosition.x, FeaturePanePosition.y, FeaturePaneSize.x, FeaturePaneSize.y));
-					section.scrollVector = GUILayout.BeginScrollView(section.scrollVector);
-
-					section.Render();
-
-					GUILayout.EndScrollView();
-					GUILayout.EndArea();
-				}
+				RenderTab(i, sections[i]);
 			}
+
+			// Renderizar la sección activa (verifica en Section.cs si el método se llama Render())
+			sections[activeTab].Render();
 		}
 
 		private void HandleBoxMovement()
 		{
-			// https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Event.html
 			Event currentEvent = Event.current;
 			Vector2 mousePos = currentEvent.mousePosition;
 
-			switch(currentEvent.type)
+			switch (currentEvent.type)
 			{
-				// I tried using currentEvent.delta to get the delta between the last mouse position and the current one,
-				// however I noticed it would 'skip' quite frequently resulting in the window box not properly lining up where it should actually be dragged
 				case EventType.MouseDown:
-					if(!IsInBox(mousePos)) break;
+					if (!IsInBox(mousePos)) break;
 
 					isDragging = true;
 					mouseDelta = currentEvent.mousePosition - windowPosition;
 					break;
 
 				case EventType.MouseDrag:
-					if(!isDragging) break;
+					if (!isDragging) break;
 
 					windowPosition.x = mousePos.x - mouseDelta.x;
 					windowPosition.y = mousePos.y - mouseDelta.y;
@@ -179,7 +194,7 @@ namespace HydraMenu.ui
 			);
 
 			GUIStyle style = activeTab == position ? Styles.SectionBoxActive : Styles.SectionBox;
-			if(GUI.Button(rect, section.name, style))
+			if (GUI.Button(rect, section.name, style))
 			{
 				activeTab = position;
 			}
@@ -213,9 +228,9 @@ namespace HydraMenu.ui
 
 		public void LoadConfigData(MainUIConfig configData)
 		{
-			if(configData == null) return;
+			if (configData == null) return;
 
-			if(configData.MenuKey != KeyCode.None)
+			if (configData.MenuKey != KeyCode.None)
 			{
 				Hydra.mainUI.menuKey = configData.MenuKey;
 			}
