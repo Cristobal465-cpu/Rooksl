@@ -1,4 +1,4 @@
-﻿using BepInEx;
+using BepInEx;
 using BepInEx.Logging;
 using BepInEx.Unity.IL2CPP;
 using HarmonyLib;
@@ -12,8 +12,9 @@ using UnityEngine;
 namespace HydraMenu;
 
 [BepInPlugin("com.mrd.hydramenu", "Hydra", "2.3.0.0")]
-[BepInProcess("Among Us.exe")]
+// [BepInProcess("Among Us.exe")] // Desactivado para Android
 internal class Hydra : BasePlugin
+
 {
 	internal static new ManualLogSource Log;
 	private static readonly Harmony harmony = new Harmony(MyPluginInfo.PLUGIN_GUID);
@@ -37,10 +38,10 @@ internal class Hydra : BasePlugin
 		{
 			harmony.PatchAll();
 		}
-		catch
+		catch (System.Exception ex)
 		{
-			notifications.Send("Fatal Error", "Harmony patches failed to load, you are likely using an unsupported version. Check https://github.com/MrDiamond64/Hydra for more information.", 9999);
-			throw;
+			Log.LogError($"Error en Harmony: {ex}");
+			notifications.Send("Fatal Error", "Harmony patches failed to load.", 9999);
 		}
 
 		config.Initialize();
