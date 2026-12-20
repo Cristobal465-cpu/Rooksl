@@ -122,10 +122,6 @@ internal class Hydra : BasePlugin
 				File.WriteAllText(traceFile, "CHK 3: Inicio Postfix MainMenuManager.Awake\n");
 				Log.LogInfo("CHK 3: Inicio Postfix MainMenuManager.Awake");
 
-				File.AppendAllText(traceFile, "CHK 3.1: Antes de config.Initialize\n");
-				config.Initialize();
-				File.AppendAllText(traceFile, "CHK 3.2: config.Initialize completado\n");
-
 				ApplyRemainingPatches(traceFile);
 
 				File.AppendAllText(traceFile, "CHK 4: Creando componentes\n");
@@ -135,6 +131,18 @@ internal class Hydra : BasePlugin
 				modules = _instance.AddComponent<ModuleManager>();
 				routines = _instance.AddComponent<RoutineManager>();
 				File.AppendAllText(traceFile, "CHK 4.1: Componentes creados\n");
+
+				File.AppendAllText(traceFile, "CHK 5: Antes de config.Initialize\n");
+				try
+				{
+					config.Initialize();
+					File.AppendAllText(traceFile, "CHK 5.1: config.Initialize completado\n");
+				}
+				catch (Exception ex)
+				{
+					File.AppendAllText(traceFile, $"ERROR config.Initialize: {ex.Message}\n");
+					Log.LogError($"Error en config.Initialize: {ex}");
+				}
 
 				if (_harmonyFailed)
 				{
