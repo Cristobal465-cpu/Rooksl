@@ -14,9 +14,12 @@ namespace HydraMenu;
 [BepInPlugin("com.mrd.hydramenu", "Hydra", "2.3.0.0")]
 // [BepInProcess("Among Us.exe")] // Desactivado para Android
 internal class Hydra : BasePlugin
-
 {
 	internal static new ManualLogSource Log;
+	private static Hydra _instance;
+	private static bool _componentsInitialized;
+	private static bool _harmonyFailed;
+
 	private static readonly Harmony harmony = new Harmony(MyPluginInfo.PLUGIN_GUID);
 	public static readonly ConfigManager config = new ConfigManager();
 
@@ -27,26 +30,24 @@ internal class Hydra : BasePlugin
 
 	public override void Load()
 	{
+		_instance = this;
 		Log = base.Log;
 
-		mainUI = AddComponent<MainUI>();
-		notifications = AddComponent<NotificationManager>();
-		modules = AddComponent<ModuleManager>();
-		routines = AddComponent<RoutineManager>();
-
+		Log.LogInfo("CHK 1: Antes de PatchAll");
 		try
 		{
 			harmony.PatchAll();
 		}
 		catch (System.Exception ex)
 		{
+			_harmonyFailed = true;
 			Log.LogError($"Error en Harmony: {ex}");
-			notifications.Send("Fatal Error", "Harmony patches failed to load.", 9999);
 		}
 
+		Log.LogInfo("CHK 2: Antes de config.Initialize");
 		config.Initialize();
 
-		Log.LogInfo($"Plugin {MyPluginInfo.PLUGIN_GUID} has loaded!");
+		Log.LogInfo($"Plugin {MyPluginInfo.PLUGIN_GUID} has loaded (esperando MainMenuManager.Awake)!");
 	}
 
 	public static void Eject()
@@ -67,9 +68,25 @@ internal class Hydra : BasePlugin
 	{
 		public static void Postfix()
 		{
+			if (!_componentsInitialized)
+			{
+				_componentsInitialized = true;
+				Log.LogInfo("CHK 3: Creando componentes en MainMenuManager.Awake");
+
+				mainUI = _instance.AddComponent<MainUI>();
+				notifications = _instance.AddComponent<NotificationManager>();
+				modules = _instance.AddComponent<ModuleManager>();
+				routines = _instance.AddComponent<RoutineManager>();
+
+				if (_harmonyFailed)
+				{
+					notifications.Send("Fatal Error", "Harmony patches failed to load.", 9999);
+				}
+			}
+
 			int broadcastVersion = Constants.GetBroadcastVersion();
 
-			if(!GameAssets.BroadcastVersions.ContainsKey(broadcastVersion))
+			if (!GameAssets.BroadcastVersions.ContainsKey(broadcastVersion))
 			{
 				Log.LogWarning($"BroadcastVersion list is missing broadcast version {broadcastVersion}");
 
