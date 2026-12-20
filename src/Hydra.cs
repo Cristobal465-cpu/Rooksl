@@ -100,54 +100,10 @@ internal class Hydra : BasePlugin
 	{
 		harmony.UnpatchSelf();
 
-		Object.Destroy(mainUI);	public static void Eject()
-	{
-		harmony.UnpatchSelf();
-
 		UnityEngine.Object.Destroy(mainUI);
 		UnityEngine.Object.Destroy(notifications);
 		UnityEngine.Object.Destroy(modules);
 		UnityEngine.Object.Destroy(routines);
-
-		ModManager.Instance.ModStamp.enabled = false;
-		ModManager.Instance.gameObject.SetActive(false);
-		}
-		Object.Destroy(notifications);	public static void Eject()
-	{
-		harmony.UnpatchSelf();
-
-		UnityEngine.Object.Destroy(mainUI);
-		UnityEngine.Object.Destroy(notifications);
-		UnityEngine.Object.Destroy(modules);
-		UnityEngine.Object.Destroy(routines);
-
-		ModManager.Instance.ModStamp.enabled = false;
-		ModManager.Instance.gameObject.SetActive(false);
-		}
-		Object.Destroy(modules);	public static void Eject()
-	{
-		harmony.UnpatchSelf();
-
-		UnityEngine.Object.Destroy(mainUI);
-		UnityEngine.Object.Destroy(notifications);
-		UnityEngine.Object.Destroy(modules);
-		UnityEngine.Object.Destroy(routines);
-
-		ModManager.Instance.ModStamp.enabled = false;
-		ModManager.Instance.gameObject.SetActive(false);
-		}
-		Object.Destroy(routines);	public static void Eject()
-	{
-		harmony.UnpatchSelf();
-
-		UnityEngine.Object.Destroy(mainUI);
-		UnityEngine.Object.Destroy(notifications);
-		UnityEngine.Object.Destroy(modules);
-		UnityEngine.Object.Destroy(routines);
-
-		ModManager.Instance.ModStamp.enabled = false;
-		ModManager.Instance.gameObject.SetActive(false);
-		}
 
 		ModManager.Instance.ModStamp.enabled = false;
 		ModManager.Instance.gameObject.SetActive(false);
