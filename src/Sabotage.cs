@@ -131,142 +131,154 @@ namespace HydraMenu
 		// however it turns out that Skeld has the doors system type even when it doesn't have unlockable doors
 		public static bool CanUnlockDoors()
 		{
+			if(AmongUsClient.Instance == null) return false;
 			MapNames map = Utilities.GetCurrentMap();
 			return AmongUsClient.Instance.AmHost || map == MapNames.Polus || map == MapNames.Airship || map == MapNames.Fungle;
 		}
 
 		public static void SabotageSystem(SystemTypes system, int targetClientId = -2)
 		{
-		    if(ShipStatus.Instance == null || AmongUsClient.Instance == null || PlayerControl.LocalPlayer == null) return;
-		    
+			if(ShipStatus.Instance == null || AmongUsClient.Instance == null || PlayerControl.LocalPlayer == null) return;
+
 			if(!UpdateSystemsDirectly)
 			{
 				ShipStatus.Instance.RpcUpdateSystem(SystemTypes.Sabotage, (byte)system);
 				return;
 			}
-			
-            if(ShipStatus.Instance.Systems == null || !ShipStatus.Instance.Systems.ContainsKey(system))
-            {
-             Hydra.Log.LogWarning($"[SabotageSystem] Sistema {system} no existe en {ShipStatus.Instance.GetIl2CppType().Name} (Map={Utilities.GetCurrentMap()})");
-             return;
-            }
-            
+
+			if(ShipStatus.Instance.Systems == null || !ShipStatus.Instance.Systems.TryGetValue(system, out ISystemType systemType) || systemType == null)
+			{
+				Hydra.Log.LogWarning($"[SabotageSystem] Sistema {system} no existe en {ShipStatus.Instance.GetIl2CppType().Name} (Map={Utilities.GetCurrentMap()})");
+				return;
+			}
+
 			BatchedMessage batch = new BatchedMessage(targetClientId == -2 ? AmongUsClient.Instance.HostId : targetClientId);
 			try
-            {
-		   	 switch(system)
-			 {
-				case SystemTypes.Reactor:
-				case SystemTypes.Laboratory:
-				case SystemTypes.HeliSabotage:
-				case SystemTypes.LifeSupp:
-				case SystemTypes.Comms:
-					batch.QueueUpdateSystem(PlayerControl.LocalPlayer, system, 128);
-					break;
+			{
+				switch(system)
+				{
+					case SystemTypes.Reactor:
+					case SystemTypes.Laboratory:
+					case SystemTypes.HeliSabotage:
+					case SystemTypes.LifeSupp:
+					case SystemTypes.Comms:
+						batch.QueueUpdateSystem(PlayerControl.LocalPlayer, system, 128);
+						break;
 
-				// Electrical sabotage requires us to update each individual light switch
-				// The following code comes from SabotageSystemType::UpdateSystem
-				case SystemTypes.Electrical:
-					byte amount = 4;
+					// Electrical sabotage requires us to update each individual light switch
+					// The following code comes from SabotageSystemType::UpdateSystem
+					case SystemTypes.Electrical:
+						byte amount = 4;
 
-					for(byte i = 0; i < 5; i++)
-					{
-						if(BoolRange.Next(0.5f))
+						for(byte i = 0; i < 5; i++)
 						{
-							amount |= (byte)(1 << i);
+							if(BoolRange.Next(0.5f))
+							{
+								amount |= (byte)(1 << i);
+							}
 						}
-					}
 
-					batch.QueueUpdateSystem(PlayerControl.LocalPlayer, SystemTypes.Electrical, (byte)(amount | 128));
-					break;
+						batch.QueueUpdateSystem(PlayerControl.LocalPlayer, SystemTypes.Electrical, (byte)(amount | 128));
+						break;
 
-				case SystemTypes.MushroomMixupSabotage:
-					batch.QueueUpdateSystem(PlayerControl.LocalPlayer, system, (byte)MushroomMixupSabotageSystem.Operation.TriggerSabotage);
-					break;
+					case SystemTypes.MushroomMixupSabotage:
+						batch.QueueUpdateSystem(PlayerControl.LocalPlayer, system, (byte)MushroomMixupSabotageSystem.Operation.TriggerSabotage);
+						break;
 
-				default:
-					Hydra.Log.LogError($"Attempted to sabotage unknown system {system}");
-					break;
+					default:
+						Hydra.Log.LogError($"Attempted to sabotage unknown system {system}");
+						break;
+				}
 			}
-           }
-           finally
-           {
-			batch.FinishBatch();
+			finally
+			{
+				batch.FinishBatch();
+			}
 		}
 
 		public static void FixSabotage(SystemTypes system, int targetClientId = -2)
 		{
+			if(ShipStatus.Instance == null || AmongUsClient.Instance == null || PlayerControl.LocalPlayer == null || ShipStatus.Instance.Systems == null) return;
+
 			BatchedMessage batch = new BatchedMessage(targetClientId == -2 ? AmongUsClient.Instance.HostId : targetClientId);
-
-			switch(system)
+			try
 			{
-				// ShipStatus::RepairCriticalSabotages uses amount value of 16 to instantly fix sabotages
-				// This amount value should only be sent by the host, so this can be detected by anticheats
-				case SystemTypes.Reactor:
-				case SystemTypes.Laboratory:
-				case SystemTypes.LifeSupp:
-					batch.QueueUpdateSystem(PlayerControl.LocalPlayer, system, 16);
-					break;
-
-				// Comms in Mira HQ, and HeliSabotage require two different updates in order to complete
-				case SystemTypes.Comms:
-				case SystemTypes.HeliSabotage:
-					batch.QueueUpdateSystem(PlayerControl.LocalPlayer, system, 16 | 0);
-					batch.QueueUpdateSystem(PlayerControl.LocalPlayer, system, 16 | 1);
-					break;
-
-				case SystemTypes.Electrical:
-				    if(!ShipStatus.Instance.Systems.TryGetValue(SystemTypes.Electrical, out ISystemType elecSys)) break;
-					SwitchSystem switches = ShipStatus.Instance.Systems[SystemTypes.Electrical].Cast<SwitchSystem>();
-					if(switches == null) break;
-
-					// Hydra.Log.LogMessage($"Actual: {switches.ActualSwitches}, expected: {switches.ExpectedSwitches}");
-					int amount = switches.ActualSwitches ^ switches.ExpectedSwitches;
-
-					if(amount == 0)
-					{
-						Hydra.Log.LogInfo($"Attempted to fix lights, XOR operation is 0 so that means we have nothing to fix");
+				switch(system)
+				{
+					// ShipStatus::RepairCriticalSabotages uses amount value of 16 to instantly fix sabotages
+					// This amount value should only be sent by the host, so this can be detected by anticheats
+					case SystemTypes.Reactor:
+					case SystemTypes.Laboratory:
+					case SystemTypes.LifeSupp:
+						batch.QueueUpdateSystem(PlayerControl.LocalPlayer, system, 16);
 						break;
-					}
 
-					// If the 8th bit is off, then the amount value is the index of the light switch (so 0, 1, 2, 3, or 4, and potentially 5 or 6 if those were to ever get added) that should get toggled
-					// If it is on, then the amount value is a binary representation of what switches should be toggled
-					// So if we had an amount value of 172 (which in binary is 1000 1101), that would mean light switches 0, 2, and 3 would be toggled
-					// I don't think the 8th bit is actually ever used outside SabotageSystemType, so anticheats can detect this
-					batch.QueueUpdateSystem(PlayerControl.LocalPlayer, SystemTypes.Electrical, (byte)(amount | 128));
-					break;
-
-				case SystemTypes.MushroomMixupSabotage:
-					if(!AmongUsClient.Instance.AmHost)
-					{
-						Hydra.Log.LogInfo("Attempted to fix Mushroom Mixup, we are not the host so nothing can be done");
+					// Comms in Mira HQ, and HeliSabotage require two different updates in order to complete
+					case SystemTypes.Comms:
+					case SystemTypes.HeliSabotage:
+						batch.QueueUpdateSystem(PlayerControl.LocalPlayer, system, 16 | 0);
+						batch.QueueUpdateSystem(PlayerControl.LocalPlayer, system, 16 | 1);
 						break;
-					}
-                    if(!ShipStatus.Instance.Systems.TryGetValue(SystemTypes.MushroomMixupSabotage, out ISystemType mixusSys)) break;
-					MushroomMixupSabotageSystem mixupSystem = ShipStatus.Instance.Systems[SystemTypes.MushroomMixupSabotage].Cast<MushroomMixupSabotageSystem>();
 
-					if(!mixupSystem.IsActive)
-					{
-						Hydra.Log.LogInfo("Attempted to fix Mushroom Mixup, the sabotage is not enabled so we have nothing to fix");
+					case SystemTypes.Electrical:
+						if(!ShipStatus.Instance.Systems.TryGetValue(SystemTypes.Electrical, out ISystemType elecSys) || elecSys == null) break;
+						SwitchSystem switches = elecSys.TryCast<SwitchSystem>();
+						if(switches == null) break;
+
+						// Hydra.Log.LogMessage($"Actual: {switches.ActualSwitches}, expected: {switches.ExpectedSwitches}");
+						int amount = switches.ActualSwitches ^ switches.ExpectedSwitches;
+
+						if(amount == 0)
+						{
+							Hydra.Log.LogInfo($"Attempted to fix lights, XOR operation is 0 so that means we have nothing to fix");
+							break;
+						}
+
+						// If the 8th bit is off, then the amount value is the index of the light switch (so 0, 1, 2, 3, or 4, and potentially 5 or 6 if those were to ever get added) that should get toggled
+						// If it is on, then the amount value is a binary representation of what switches should be toggled
+						// So if we had an amount value of 172 (which in binary is 1000 1101), that would mean light switches 0, 2, and 3 would be toggled
+						// I don't think the 8th bit is actually ever used outside SabotageSystemType, so anticheats can detect this
+						batch.QueueUpdateSystem(PlayerControl.LocalPlayer, SystemTypes.Electrical, (byte)(amount | 128));
 						break;
-					}
 
-					Hydra.Log.LogInfo("Attempted to fix Mushroom Mixup, we are the host so it can be fixed");
+					case SystemTypes.MushroomMixupSabotage:
+						if(!AmongUsClient.Instance.AmHost)
+						{
+							Hydra.Log.LogInfo("Attempted to fix Mushroom Mixup, we are not the host so nothing can be done");
+							break;
+						}
 
-					mixupSystem.currentSecondsUntilHeal = 0.1f;
-					mixupSystem.IsDirty = true;
-					break;
+						if(!ShipStatus.Instance.Systems.TryGetValue(SystemTypes.MushroomMixupSabotage, out ISystemType mixupSys) || mixupSys == null) break;
+						MushroomMixupSabotageSystem mixupSystem = mixupSys.TryCast<MushroomMixupSabotageSystem>();
+						if(mixupSystem == null) break;
 
-				default:
-					Hydra.Log.LogError($"Attempted to fix unknown sabotage system {system}");
-					break;
+						if(!mixupSystem.IsActive)
+						{
+							Hydra.Log.LogInfo("Attempted to fix Mushroom Mixup, the sabotage is not enabled so we have nothing to fix");
+							break;
+						}
+
+						Hydra.Log.LogInfo("Attempted to fix Mushroom Mixup, we are the host so it can be fixed");
+
+						mixupSystem.currentSecondsUntilHeal = 0.1f;
+						mixupSystem.IsDirty = true;
+						break;
+
+					default:
+						Hydra.Log.LogError($"Attempted to fix unknown sabotage system {system}");
+						break;
+				}
 			}
-
-			batch.FinishBatch();
+			finally
+			{
+				batch.FinishBatch();
+			}
 		}
 
 		public static bool IsSabotageActive(SystemTypes system)
 		{
+			if(ShipStatus.Instance == null || ShipStatus.Instance.Systems == null) return false;
+
 			ShipStatus.Instance.Systems.TryGetValue(system, out ISystemType systemType);
 			if(systemType == null) return false;
 
@@ -282,30 +294,31 @@ namespace HydraMenu
 
 		public static void LockDoor(SystemTypes door)
 		{
+			if(ShipStatus.Instance == null) return;
 			ShipStatus.Instance.RpcCloseDoorsOfType(door);
 		}
 
 		public static void UnlockDoor(SystemTypes system)
 		{
-		    if(ShipStatus.Instance == null) return;
-		    
+			if(ShipStatus.Instance == null) return;
+
 			for(byte i = 0; i < ShipStatus.Instance.AllDoors.Count; i++)
 			{
 				OpenableDoor door = ShipStatus.Instance.AllDoors[i];
 				if(door.Room != system) continue;
 
-				UnlockDoor(door);
+				UnlockDoor(door, i);
 			}
 		}
 
 		public static void UnlockDoor(int id)
 		{
-		    if(ShipStatus.Instance == null || id < 0 || ID >= ShipStatus.Instance.AllDoors.Count) return;
-		    
+			if(ShipStatus.Instance == null || id < 0 || id >= ShipStatus.Instance.AllDoors.Count) return;
+
 			MapNames currentMap = Utilities.GetCurrentMap();
-			if(currentMap != MapNames.Skeld)
+			if(currentMap != MapNames.Skeld && currentMap != MapNames.Dleks)
 			{
-				UnlockDoor(ShipStatus.Instance.AllDoors[id]);
+				UnlockDoor(ShipStatus.Instance.AllDoors[id], id);
 				return;
 			}
 
@@ -319,8 +332,8 @@ namespace HydraMenu
 
 		public static void UnlockDoor(OpenableDoor door, int index = 0)
 		{
-		    if (door == null || ShipStatus.Instance == null || AmongUsClient.Instance == null) return;
-		    
+			if(door == null || ShipStatus.Instance == null || AmongUsClient.Instance == null) return;
+
 			if(!AmongUsClient.Instance.AmHost)
 			{
 				ShipStatus.Instance.RpcUpdateSystem(SystemTypes.Doors, (byte)(door.Id | 64));
@@ -329,16 +342,18 @@ namespace HydraMenu
 
 			door.SetDoorway(true);
 
+			if(ShipStatus.Instance.Systems == null || !ShipStatus.Instance.Systems.TryGetValue(SystemTypes.Doors, out ISystemType rawDoorSystem) || rawDoorSystem == null) return;
+
 			Il2CppSystem.Type doorType = door.GetIl2CppType();
 			if(doorType == Il2CppType.From(typeof(AutoOpenDoor)))
 			{
-				AutoDoorsSystemType doorSystem = ShipStatus.Instance.Systems[SystemTypes.Doors].Cast<AutoDoorsSystemType>();
-				doorSystem.dirtyBits |= 1U << index;
+				AutoDoorsSystemType doorSystem = rawDoorSystem.TryCast<AutoDoorsSystemType>();
+				if(doorSystem != null) doorSystem.dirtyBits |= 1U << index;
 			}
 			else if(doorType == Il2CppType.From(typeof(PlainDoor)) || doorType == Il2CppType.From(typeof(MushroomWallDoor)))
 			{
 				DoorsSystemType doorSystem = rawDoorSystem.TryCast<DoorsSystemType>();
-				if (doorSystem) != null) doorSystem.IsDirty = true;
+				if(doorSystem != null) doorSystem.IsDirty = true;
 			}
 			else
 			{
@@ -366,20 +381,28 @@ namespace HydraMenu
 
 		public static void LockAll()
 		{
+			if(ShipStatus.Instance == null || AmongUsClient.Instance == null) return;
+
 			Dictionary<string, SystemTypes> doors = GetDoors();
 
 			BatchedMessage batch = new BatchedMessage();
-
-			foreach(SystemTypes door in doors.Values)
+			try
 			{
-				batch.QueueCloseDoors(door);
+				foreach(SystemTypes door in doors.Values)
+				{
+					batch.QueueCloseDoors(door);
+				}
 			}
-
-			batch.FinishBatch();
+			finally
+			{
+				batch.FinishBatch();
+			}
 		}
 
 		public static void UnlockAll()
 		{
+			if(ShipStatus.Instance == null) return;
+
 			for(int i = 0; i < ShipStatus.Instance.AllDoors.Count; i++)
 			{
 				UnlockDoor(ShipStatus.Instance.AllDoors[i], i);
