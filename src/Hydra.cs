@@ -145,10 +145,11 @@ internal class Hydra : BasePlugin
 				}
 
 				if (_harmonyFailed)
-				HydraMenu.auth.AuthDumper.DumpAuthTypes();
 				{
 					notifications.Send("Fatal Error", "Harmony patches failed to load.", 9999);
 				}
+				
+				HydraMenu.auth.AuthDumper.DumpAuthTypes();
 			}
 
 			int broadcastVersion = Constants.GetBroadcastVersion();
