@@ -124,6 +124,18 @@ internal class Hydra : BasePlugin
 
 				ApplyRemainingPatches(traceFile);
 
+				File.AppendAllText(traceFile, "CHK 3.5: Instalando EOSFlowTrace\n");
+				try
+				{
+					global::Hydra.EOSFlowTrace.Install(harmony, Log);
+					File.AppendAllText(traceFile, "CHK 3.6: EOSFlowTrace instalado\n");
+				}
+				catch (Exception ex)
+				{
+					File.AppendAllText(traceFile, $"ERROR EOSFlowTrace: {ex.Message}\n");
+					Log.LogError($"Error al instalar EOSFlowTrace: {ex}");
+				}
+
 				File.AppendAllText(traceFile, "CHK 4: Creando componentes\n");
 				Log.LogInfo("CHK 4: Creando componentes");
 				mainUI = _instance.AddComponent<MainUI>();
@@ -148,7 +160,7 @@ internal class Hydra : BasePlugin
 				{
 					notifications.Send("Fatal Error", "Harmony patches failed to load.", 9999);
 				}
-				
+
 				HydraMenu.auth.AuthDumper.DumpAuthTypes();
 			}
 
@@ -163,12 +175,35 @@ internal class Hydra : BasePlugin
 
 			Log.LogInfo("Adding mod stamp");
 			ModManager.Instance.ShowModStamp();
-         
-         UnityEngine.QualitySettings.vSyncCount = 0;
-         UnityEngine.Application.targetFrameRate = 90;
-         Hydra.Log.LogInfo($"[FPS] vSync={UnityEngine.QualitySettings.vSyncCount}, target={UnityEngine.Application.targetFrameRate}");
 
-			HydraMenu.auth.BrowserAuth.LoadToken();
+			string vsyncText = "N/A";
+			try
+			{
+				UnityEngine.QualitySettings.vSyncCount = 0;
+				vsyncText = UnityEngine.QualitySettings.vSyncCount.ToString();
+			}
+			catch (Exception ex)
+			{
+				Log.LogWarning($"[FPS] QualitySettings.vSyncCount no disponible en esta build: {ex.Message}");
+			}
+
+			try
+			{
+				UnityEngine.Application.targetFrameRate = 90;
+				Log.LogInfo($"[FPS] vSync={vsyncText}, target={UnityEngine.Application.targetFrameRate}");
+			}
+			catch (Exception ex)
+			{
+				Log.LogWarning($"[FPS] Error ajustando targetFrameRate: {ex.Message}");
+			}
+
+			try
+			{
+				HydraMenu.auth.BrowserAuth.LoadToken();
+			}
+			catch (Exception ex)
+			{
+				Log.LogError($"Error en BrowserAuth.LoadToken: {ex}");
+			}
 		}
 	}
-}
