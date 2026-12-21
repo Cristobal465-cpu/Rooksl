@@ -1,6 +1,7 @@
-﻿using BepInEx;
+using BepInEx;
 using HydraMenu.anticheat;
 using HydraMenu.ui;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -25,34 +26,42 @@ namespace HydraMenu.modules
 
 		public void Initialize()
 		{
-			if(!Directory.Exists(CONFIG_PATH))
+			try
 			{
-				Hydra.Log.LogInfo("No config folder was found, creating...");
-				Directory.CreateDirectory(CONFIG_PATH);
+				if (!Directory.Exists(CONFIG_PATH))
+				{
+					Hydra.Log.LogInfo("No config folder was found, creating...");
+					Directory.CreateDirectory(CONFIG_PATH);
 
-				configList.Add(currentConfig);
-				SaveConfig(currentConfig);
-				return;
+					if (!configList.Contains(currentConfig)) configList.Add(currentConfig);
+					SaveConfig(currentConfig);
+					return;
+				}
+
+				string[] configFiles = Directory.GetFiles(CONFIG_PATH, "*.json");
+				Hydra.Log.LogInfo($"Discovered {configFiles.Length} config files");
+
+				configList.Clear();
+				foreach (string file in configFiles)
+				{
+					configList.Add(Path.GetFileNameWithoutExtension(file));
+				}
+
+				// There should always be a config named "Hydra" present
+				if (!configList.Contains(currentConfig))
+				{
+					configList.Add(currentConfig);
+					SaveConfig(currentConfig);
+					return;
+				}
+
+				// Load the default config
+				LoadConfig(currentConfig);
 			}
-
-			string[] configFiles = Directory.GetFiles(CONFIG_PATH, "*.json");
-			Hydra.Log.LogInfo($"Discovered {configFiles.Length} config files");
-
-			foreach(string file in configFiles)
+			catch (Exception ex)
 			{
-				configList.Add(Path.GetFileNameWithoutExtension(file));
+				Hydra.Log.LogError($"ConfigManager.Initialize failed: {ex}");
 			}
-
-			// There should always be a config named "Hydra" present
-			if(!configList.Contains(currentConfig))
-			{
-				configList.Add(currentConfig);
-				SaveConfig(currentConfig);
-				return;
-			}
-
-			// Load the default config
-			LoadConfig(currentConfig);
 		}
 
 		public string GetConfigPath(string configName)
@@ -63,30 +72,38 @@ namespace HydraMenu.modules
 		public void LoadConfig(string configName)
 		{
 			string configLocation = GetConfigPath(configName);
-			if(!File.Exists(configLocation))
+			if (!File.Exists(configLocation))
 			{
 				Hydra.Log.LogWarning($"Tried to load config {configName} when no such config exists");
-				// Let's just carry on with our current config
 				return;
 			}
-
-			string configString = File.ReadAllText(configLocation);
 
 			ConfigData configData;
 			try
 			{
+				string configString = File.ReadAllText(configLocation);
 				configData = JsonSerializer.Deserialize<ConfigData>(configString);
 			}
-			catch
+			catch (Exception ex)
 			{
-				Hydra.Log.LogError($"Failed to load config at {configLocation}");
+				Hydra.Log.LogError($"Failed to load config at {configLocation}: {ex}");
 				return;
 			}
 
-			Hydra.mainUI.LoadConfigData(configData.Menu);
-			Hydra.modules.LoadConfigData(configData.Modules);
-			Hydra.routines.LoadConfigData(configData.Routines);
-			Anticheat.LoadConfigData(configData.Anticheat);
+			if (configData == null)
+			{
+				Hydra.Log.LogError($"Config at {configLocation} deserialized as null");
+				return;
+			}
+
+			if (Hydra.mainUI != null && configData.Menu != null)
+				Hydra.mainUI.LoadConfigData(configData.Menu);
+			if (Hydra.modules != null && configData.Modules != null)
+				Hydra.modules.LoadConfigData(configData.Modules);
+			if (Hydra.routines != null && configData.Routines != null)
+				Hydra.routines.LoadConfigData(configData.Routines);
+			if (configData.Anticheat != null)
+				Anticheat.LoadConfigData(configData.Anticheat);
 
 			currentConfig = configName;
 			Hydra.Log.LogInfo($"Loaded config {configName}");
@@ -94,21 +111,38 @@ namespace HydraMenu.modules
 
 		public void SaveConfig(string configName)
 		{
-			string configLocation = GetConfigPath(configName);
+			if (Hydra.mainUI == null || Hydra.modules == null || Hydra.routines == null)
+			{
+				Hydra.Log.LogWarning($"Skipped saving config {configName}: components are not initialized yet");
+				return;
+			}
 
-			ConfigData configData = new ConfigData();
-			configData.Menu = Hydra.mainUI.GetConfigData();
-			configData.Modules = Hydra.modules.GetConfigData();
-			configData.Routines = Hydra.routines.GetConfigData();
-			configData.Anticheat = Anticheat.GetConfigData();
+			try
+			{
+				string configLocation = GetConfigPath(configName);
 
-			JsonSerializerOptions serializerOptions = new JsonSerializerOptions();
-			serializerOptions.WriteIndented = true;
+				ConfigData configData = new ConfigData
+				{
+					Menu = Hydra.mainUI.GetConfigData(),
+					Modules = Hydra.modules.GetConfigData(),
+					Routines = Hydra.routines.GetConfigData(),
+					Anticheat = Anticheat.GetConfigData()
+				};
 
-			string configString = JsonSerializer.Serialize(configData, serializerOptions);
-			File.WriteAllText(configLocation, configString);
+				JsonSerializerOptions serializerOptions = new JsonSerializerOptions
+				{
+					WriteIndented = true
+				};
 
-			Hydra.Log.LogInfo($"Config {configName} has been saved to {configLocation}");
+				string configString = JsonSerializer.Serialize(configData, serializerOptions);
+				File.WriteAllText(configLocation, configString);
+
+				Hydra.Log.LogInfo($"Config {configName} has been saved to {configLocation}");
+			}
+			catch (Exception ex)
+			{
+				Hydra.Log.LogError($"Failed to save config {configName}: {ex}");
+			}
 		}
 
 		public string GetUnusedConfigName()
@@ -116,14 +150,13 @@ namespace HydraMenu.modules
 			HashSet<string> configHashList = configList.ToHashSet();
 			string match = null;
 
-			// https://stackoverflow.com/a/27289807
 			char[] digits = { '0', '1', '2', '3', '4', '5', '6', '7', '8', '9' };
 			string baseConfigName = currentConfig.TrimEnd(digits).Trim();
 
-			for(int i = 1; i < 255; i++)
+			for (int i = 1; i < 255; i++)
 			{
 				string configName = baseConfigName + " " + i;
-				if(configHashList.Contains(configName)) continue;
+				if (configHashList.Contains(configName)) continue;
 
 				match = configName;
 				break;
@@ -134,10 +167,8 @@ namespace HydraMenu.modules
 
 		public void CreateNewConfig(string configName)
 		{
-			// First save our old config
 			SaveConfig(currentConfig);
 
-			// Then create our new config
 			configList.Add(configName);
 			SaveConfig(configName);
 			currentConfig = configName;
