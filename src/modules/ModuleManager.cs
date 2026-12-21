@@ -1,4 +1,4 @@
-﻿using HydraMenu.modules.host;
+using HydraMenu.modules.host;
 using HydraMenu.modules.misc;
 using HydraMenu.modules.protections;
 using HydraMenu.modules.roles;
@@ -16,156 +16,261 @@ namespace HydraMenu.modules
 	internal class ModuleManager : MonoBehaviour
 	{
 		// Host
-		public static AssignRoles assignRoles = new AssignRoles();
-		public static BanMidGame banMidGame = new BanMidGame();
-		public static BlockLowLevels blockLowLevels = new BlockLowLevels();
-		public static DisableGameEnd disableGameEnd = new DisableGameEnd();
-		public static DisableMeetings disableMeetings = new DisableMeetings();
-		public static DisableSporeTriggers disableSporeTriggers = new DisableSporeTriggers();
-		public static DisableVentClean disableVentClean = new DisableVentClean();
-		public static DisableZipline disableZipline = new DisableZipline();
-		public static ExtendLobbyTimer extendLobbyTimer = new ExtendLobbyTimer();
-		public static FlipSkeld flipSkeld = new FlipSkeld();
-		public static TempBanAll tempBanAll = new TempBanAll();
-		public static VoteImmune voteImmune = new VoteImmune();
+		public static AssignRoles assignRoles;
+		public static BanMidGame banMidGame;
+		public static BlockLowLevels blockLowLevels;
+		public static DisableGameEnd disableGameEnd;
+		public static DisableMeetings disableMeetings;
+		public static DisableSporeTriggers disableSporeTriggers;
+		public static DisableVentClean disableVentClean;
+		public static DisableZipline disableZipline;
+		public static ExtendLobbyTimer extendLobbyTimer;
+		public static FlipSkeld flipSkeld;
+		public static TempBanAll tempBanAll;
+		public static VoteImmune voteImmune;
 
 		// Misc
-		public static AutoRejoinGame autoRejoinGame = new AutoRejoinGame();
-		public static ChatLogger chatLogger = new ChatLogger();
-		public static NPIShim npiShim = new NPIShim();
-		public static Whisper whisper = new Whisper();
+		public static AutoRejoinGame autoRejoinGame;
+		public static ChatLogger chatLogger;
+		public static NPIShim npiShim;
+		public static Whisper whisper;
 
 		// Protections
-		public static AntiCrash antiCrash = new AntiCrash();
-		public static AntiKick antiKick = new AntiKick();
-		public static AntiOverload antiOverload = new AntiOverload();
-		public static BlockServerTeleports blockServerTeleports = new BlockServerTeleports();
-		public static BlockUnauthorizedUpdates blockUnauthorizedUpdates = new BlockUnauthorizedUpdates();
-		public static BypassDisconnectPenalty bypassDisconnectPenalty = new BypassDisconnectPenalty();
-		public static BypassShapeshiftRatelimits bypassShapeshiftRatelimits = new BypassShapeshiftRatelimits();
-		public static ForceDTLS forceDtls = new ForceDTLS();
+		public static AntiCrash antiCrash;
+		public static AntiKick antiKick;
+		public static AntiOverload antiOverload;
+		public static BlockServerTeleports blockServerTeleports;
+		public static BlockUnauthorizedUpdates blockUnauthorizedUpdates;
+		public static BypassDisconnectPenalty bypassDisconnectPenalty;
+		public static BypassShapeshiftRatelimits bypassShapeshiftRatelimits;
+		public static ForceDTLS forceDtls;
 
 		// Roles
-		public static FakeShapeshiftBubble fakeShapeshiftBubble = new FakeShapeshiftBubble();
-		public static MoveInVents moveInVents = new MoveInVents();
-		public static NoKillChecks noKillChecks = new NoKillChecks();
-		public static NoPhantomAnimation noPhantomAnimation = new NoPhantomAnimation();
-		public static NoSabotageCooldown noSabotageCooldown = new NoSabotageCooldown();
-		public static NoShapeshiftAnimation noShapeshiftAnimation = new NoShapeshiftAnimation();
-		public static UnlockSabotageButton unlockSabotageButton = new UnlockSabotageButton();
-		public static VentAsCrewmate ventAsCrewmate = new VentAsCrewmate();
+		public static FakeShapeshiftBubble fakeShapeshiftBubble;
+		public static MoveInVents moveInVents;
+		public static NoKillChecks noKillChecks;
+		public static NoPhantomAnimation noPhantomAnimation;
+		public static NoSabotageCooldown noSabotageCooldown;
+		public static NoShapeshiftAnimation noShapeshiftAnimation;
+		public static UnlockSabotageButton unlockSabotageButton;
+		public static VentAsCrewmate ventAsCrewmate;
 
 		// Self
-		public static AlwaysShowTaskAnimations alwaysShowTaskAnimations = new AlwaysShowTaskAnimations();
-		public static Immortality immortality = new Immortality();
-		public static NoLadderCooldown noLadderCooldown = new NoLadderCooldown();
-		public static NoZiplineCooldown noZiplineCooldown = new NoZiplineCooldown();
-		public static SpeedModifier speedModifier = new SpeedModifier();
-		public static UnlimitedMeetings unlimitedMeetings = new UnlimitedMeetings();
-		public static UpdateStatsFreeplay updateStatsFreeplay = new UpdateStatsFreeplay();
+		public static AlwaysShowTaskAnimations alwaysShowTaskAnimations;
+		public static Immortality immortality;
+		public static NoLadderCooldown noLadderCooldown;
+		public static NoZiplineCooldown noZiplineCooldown;
+		public static SpeedModifier speedModifier;
+		public static UnlimitedMeetings unlimitedMeetings;
+		public static UpdateStatsFreeplay updateStatsFreeplay;
 
 		// Spoofer
-		public static SpoofDevice spoofDevice = new SpoofDevice();
-		public static SpoofLevel spoofLevel = new SpoofLevel();
-		public static SpoofVersion spoofVersion = new SpoofVersion();
+		public static SpoofDevice spoofDevice;
+		public static SpoofLevel spoofLevel;
+		public static SpoofVersion spoofVersion;
 
 		// Troll
-		public static AutoExposeImpostors autoExposeImpostors = new AutoExposeImpostors();
-		public static AutoReportBodies autoReportBodies = new AutoReportBodies();
-		public static Blackout blackout = new Blackout();
-		public static CrashLobby crashLobby = new CrashLobby();
-		public static DisableCameras disableCameras = new DisableCameras();
-		public static DisableCloseDoors disableCloseDoors = new DisableCloseDoors();
-		public static DisableSabotages disableSabotages = new DisableSabotages();
-		public static DisableVents disableVents = new DisableVents();
+		public static AutoExposeImpostors autoExposeImpostors;
+		public static AutoReportBodies autoReportBodies;
+		public static Blackout blackout;
+		public static CrashLobby crashLobby;
+		public static DisableCameras disableCameras;
+		public static DisableCloseDoors disableCloseDoors;
+		public static DisableSabotages disableSabotages;
+		public static DisableVents disableVents;
 
 		// Visual
-		public static AccurateDisconnectReason accurateDisconnectReason = new AccurateDisconnectReason();
-		public static AlwaysVisibleChat alwaysVisibleChat = new AlwaysVisibleChat();
-		public static Fullbright fullbright = new Fullbright();
-		public static NoSeekerAnimation noSeekerAnimation = new NoSeekerAnimation();
-		public static RealtimeVotes realtimeVotes = new RealtimeVotes();
-		public static ShowAnonymousVotes showAnonymousVotes = new ShowAnonymousVotes();
-		public static ShowGhostMessages showGhostMessages = new ShowGhostMessages();
-		public static ShowGhosts showGhosts = new ShowGhosts();
-		public static ShowProtections showProtections = new ShowProtections();
-		public static SkipShhhAnimation skipShhhAnimation = new SkipShhhAnimation();
-		public static SpectatePlayer spectatePlayer = new SpectatePlayer();
+		public static AccurateDisconnectReason accurateDisconnectReason;
+		public static AlwaysVisibleChat alwaysVisibleChat;
+		public static Fullbright fullbright;
+		public static NoSeekerAnimation noSeekerAnimation;
+		public static RealtimeVotes realtimeVotes;
+		public static ShowAnonymousVotes showAnonymousVotes;
+		public static ShowGhostMessages showGhostMessages;
+		public static ShowGhosts showGhosts;
+		public static ShowProtections showProtections;
+		public static SkipShhhAnimation skipShhhAnimation;
+		public static SpectatePlayer spectatePlayer;
 
 		public readonly Module[] moduleList;
 
+		static ModuleManager()
+		{
+			if (Hydra.Log == null)
+				Debug.LogError("[HydraMenu][ModuleManager] Hydra.Log es null al iniciar módulos.");
+
+			// Host
+			assignRoles = Init(nameof(assignRoles), () => new AssignRoles());
+			banMidGame = Init(nameof(banMidGame), () => new BanMidGame());
+			blockLowLevels = Init(nameof(blockLowLevels), () => new BlockLowLevels());
+			disableGameEnd = Init(nameof(disableGameEnd), () => new DisableGameEnd());
+			disableMeetings = Init(nameof(disableMeetings), () => new DisableMeetings());
+			disableSporeTriggers = Init(nameof(disableSporeTriggers), () => new DisableSporeTriggers());
+			disableVentClean = Init(nameof(disableVentClean), () => new DisableVentClean());
+			disableZipline = Init(nameof(disableZipline), () => new DisableZipline());
+			extendLobbyTimer = Init(nameof(extendLobbyTimer), () => new ExtendLobbyTimer());
+			flipSkeld = Init(nameof(flipSkeld), () => new FlipSkeld());
+			tempBanAll = Init(nameof(tempBanAll), () => new TempBanAll());
+			voteImmune = Init(nameof(voteImmune), () => new VoteImmune());
+
+			// Misc
+			autoRejoinGame = Init(nameof(autoRejoinGame), () => new AutoRejoinGame());
+			chatLogger = Init(nameof(chatLogger), () => new ChatLogger());
+			npiShim = Init(nameof(npiShim), () => new NPIShim());
+			whisper = Init(nameof(whisper), () => new Whisper());
+
+			// Protections
+			antiCrash = Init(nameof(antiCrash), () => new AntiCrash());
+			antiKick = Init(nameof(antiKick), () => new AntiKick());
+			antiOverload = Init(nameof(antiOverload), () => new AntiOverload());
+			blockServerTeleports = Init(nameof(blockServerTeleports), () => new BlockServerTeleports());
+			blockUnauthorizedUpdates = Init(nameof(blockUnauthorizedUpdates), () => new BlockUnauthorizedUpdates());
+			bypassDisconnectPenalty = Init(nameof(bypassDisconnectPenalty), () => new BypassDisconnectPenalty());
+			bypassShapeshiftRatelimits = Init(nameof(bypassShapeshiftRatelimits), () => new BypassShapeshiftRatelimits());
+			forceDtls = Init(nameof(forceDtls), () => new ForceDTLS());
+
+			// Roles
+			fakeShapeshiftBubble = Init(nameof(fakeShapeshiftBubble), () => new FakeShapeshiftBubble());
+			moveInVents = Init(nameof(moveInVents), () => new MoveInVents());
+			noKillChecks = Init(nameof(noKillChecks), () => new NoKillChecks());
+			noPhantomAnimation = Init(nameof(noPhantomAnimation), () => new NoPhantomAnimation());
+			noSabotageCooldown = Init(nameof(noSabotageCooldown), () => new NoSabotageCooldown());
+			noShapeshiftAnimation = Init(nameof(noShapeshiftAnimation), () => new NoShapeshiftAnimation());
+			unlockSabotageButton = Init(nameof(unlockSabotageButton), () => new UnlockSabotageButton());
+			ventAsCrewmate = Init(nameof(ventAsCrewmate), () => new VentAsCrewmate());
+
+			// Self
+			alwaysShowTaskAnimations = Init(nameof(alwaysShowTaskAnimations), () => new AlwaysShowTaskAnimations());
+			immortality = Init(nameof(immortality), () => new Immortality());
+			noLadderCooldown = Init(nameof(noLadderCooldown), () => new NoLadderCooldown());
+			noZiplineCooldown = Init(nameof(noZiplineCooldown), () => new NoZiplineCooldown());
+			speedModifier = Init(nameof(speedModifier), () => new SpeedModifier());
+			unlimitedMeetings = Init(nameof(unlimitedMeetings), () => new UnlimitedMeetings());
+			updateStatsFreeplay = Init(nameof(updateStatsFreeplay), () => new UpdateStatsFreeplay());
+
+			// Spoofer
+			spoofDevice = Init(nameof(spoofDevice), () => new SpoofDevice());
+			spoofLevel = Init(nameof(spoofLevel), () => new SpoofLevel());
+			spoofVersion = Init(nameof(spoofVersion), () => new SpoofVersion());
+
+			// Troll
+			autoExposeImpostors = Init(nameof(autoExposeImpostors), () => new AutoExposeImpostors());
+			autoReportBodies = Init(nameof(autoReportBodies), () => new AutoReportBodies());
+			blackout = Init(nameof(blackout), () => new Blackout());
+			crashLobby = Init(nameof(crashLobby), () => new CrashLobby());
+			disableCameras = Init(nameof(disableCameras), () => new DisableCameras());
+			disableCloseDoors = Init(nameof(disableCloseDoors), () => new DisableCloseDoors());
+			disableSabotages = Init(nameof(disableSabotages), () => new DisableSabotages());
+			disableVents = Init(nameof(disableVents), () => new DisableVents());
+
+			// Visual
+			accurateDisconnectReason = Init(nameof(accurateDisconnectReason), () => new AccurateDisconnectReason());
+			alwaysVisibleChat = Init(nameof(alwaysVisibleChat), () => new AlwaysVisibleChat());
+			fullbright = Init(nameof(fullbright), () => new Fullbright());
+			noSeekerAnimation = Init(nameof(noSeekerAnimation), () => new NoSeekerAnimation());
+			realtimeVotes = Init(nameof(realtimeVotes), () => new RealtimeVotes());
+			showAnonymousVotes = Init(nameof(showAnonymousVotes), () => new ShowAnonymousVotes());
+			showGhostMessages = Init(nameof(showGhostMessages), () => new ShowGhostMessages());
+			showGhosts = Init(nameof(showGhosts), () => new ShowGhosts());
+			showProtections = Init(nameof(showProtections), () => new ShowProtections());
+			skipShhhAnimation = Init(nameof(skipShhhAnimation), () => new SkipShhhAnimation());
+			spectatePlayer = Init(nameof(spectatePlayer), () => new SpectatePlayer());
+		}
+
+		private static T Init<T>(string name, Func<T> factory) where T : class
+		{
+			try
+			{
+				return factory();
+			}
+			catch (Exception ex)
+			{
+				string msg = $"[HydraMenu][ModuleManager] Falló {name}: {ex}";
+				if (Hydra.Log != null) Hydra.Log.LogError(msg);
+				else Debug.LogError(msg);
+				return null;
+			}
+		}
+
+		private static void AddIfNotNull(List<Module> list, Module module)
+		{
+			if (module != null) list.Add(module);
+		}
+
 		public ModuleManager()
 		{
-			moduleList = [
-				assignRoles,
-				banMidGame,
-				blockLowLevels,
-				disableGameEnd,
-				disableMeetings,
-				disableSporeTriggers,
-				disableVentClean,
-				disableZipline,
-				extendLobbyTimer,
-				flipSkeld,
-				tempBanAll,
-				voteImmune,
+			List<Module> list = new List<Module>();
 
-				autoRejoinGame,
-				chatLogger,
-				// npiShim,
-				whisper,
+			AddIfNotNull(list, assignRoles);
+			AddIfNotNull(list, banMidGame);
+			AddIfNotNull(list, blockLowLevels);
+			AddIfNotNull(list, disableGameEnd);
+			AddIfNotNull(list, disableMeetings);
+			AddIfNotNull(list, disableSporeTriggers);
+			AddIfNotNull(list, disableVentClean);
+			AddIfNotNull(list, disableZipline);
+			AddIfNotNull(list, extendLobbyTimer);
+			AddIfNotNull(list, flipSkeld);
+			AddIfNotNull(list, tempBanAll);
+			AddIfNotNull(list, voteImmune);
 
-				antiCrash,
-				antiKick,
-				antiOverload,
-				blockServerTeleports,
-				blockUnauthorizedUpdates,
-				bypassDisconnectPenalty,
-				bypassShapeshiftRatelimits,
-				forceDtls,
+			AddIfNotNull(list, autoRejoinGame);
+			AddIfNotNull(list, chatLogger);
+			// AddIfNotNull(list, npiShim);
+			AddIfNotNull(list, whisper);
 
-				fakeShapeshiftBubble,
-				moveInVents,
-				noKillChecks,
-				noPhantomAnimation,
-				noSabotageCooldown,
-				noShapeshiftAnimation,
-				unlockSabotageButton,
-				ventAsCrewmate,
+			AddIfNotNull(list, antiCrash);
+			AddIfNotNull(list, antiKick);
+			AddIfNotNull(list, antiOverload);
+			AddIfNotNull(list, blockServerTeleports);
+			AddIfNotNull(list, blockUnauthorizedUpdates);
+			AddIfNotNull(list, bypassDisconnectPenalty);
+			AddIfNotNull(list, bypassShapeshiftRatelimits);
+			AddIfNotNull(list, forceDtls);
 
-				alwaysShowTaskAnimations,
-				immortality,
-				noLadderCooldown,
-				noZiplineCooldown,
-				speedModifier,
-				unlimitedMeetings,
-				updateStatsFreeplay,
+			AddIfNotNull(list, fakeShapeshiftBubble);
+			AddIfNotNull(list, moveInVents);
+			AddIfNotNull(list, noKillChecks);
+			AddIfNotNull(list, noPhantomAnimation);
+			AddIfNotNull(list, noSabotageCooldown);
+			AddIfNotNull(list, noShapeshiftAnimation);
+			AddIfNotNull(list, unlockSabotageButton);
+			AddIfNotNull(list, ventAsCrewmate);
 
-				spoofDevice,
-				spoofLevel,
-				spoofVersion,
+			AddIfNotNull(list, alwaysShowTaskAnimations);
+			AddIfNotNull(list, immortality);
+			AddIfNotNull(list, noLadderCooldown);
+			AddIfNotNull(list, noZiplineCooldown);
+			AddIfNotNull(list, speedModifier);
+			AddIfNotNull(list, unlimitedMeetings);
+			AddIfNotNull(list, updateStatsFreeplay);
 
-				autoExposeImpostors,
-				autoReportBodies,
-				blackout,
-				crashLobby,
-				disableCameras,
-				disableCloseDoors,
-				disableSabotages,
-				disableVents,
+			AddIfNotNull(list, spoofDevice);
+			AddIfNotNull(list, spoofLevel);
+			AddIfNotNull(list, spoofVersion);
 
-				accurateDisconnectReason,
-				alwaysVisibleChat,
-				fullbright,
-				noSeekerAnimation,
-				realtimeVotes,
-				showAnonymousVotes,
-				showGhostMessages,
-				showGhosts,
-				showProtections,
-				skipShhhAnimation,
-				spectatePlayer
-			];
+			AddIfNotNull(list, autoExposeImpostors);
+			AddIfNotNull(list, autoReportBodies);
+			AddIfNotNull(list, blackout);
+			AddIfNotNull(list, crashLobby);
+			AddIfNotNull(list, disableCameras);
+			AddIfNotNull(list, disableCloseDoors);
+			AddIfNotNull(list, disableSabotages);
+			AddIfNotNull(list, disableVents);
+
+			AddIfNotNull(list, accurateDisconnectReason);
+			AddIfNotNull(list, alwaysVisibleChat);
+			AddIfNotNull(list, fullbright);
+			AddIfNotNull(list, noSeekerAnimation);
+			AddIfNotNull(list, realtimeVotes);
+			AddIfNotNull(list, showAnonymousVotes);
+			AddIfNotNull(list, showGhostMessages);
+			AddIfNotNull(list, showGhosts);
+			AddIfNotNull(list, showProtections);
+			AddIfNotNull(list, skipShhhAnimation);
+			AddIfNotNull(list, spectatePlayer);
+
+			moduleList = list.ToArray();
 		}
 
 		// Return a dictionary of each module with its name, and another dictionary with names and values of each property
@@ -173,7 +278,7 @@ namespace HydraMenu.modules
 		{
 			Dictionary<string, Dictionary<string, JsonElement>> moduleConfig = new Dictionary<string, Dictionary<string, JsonElement>>();
 
-			foreach(Module module in moduleList)
+			foreach (Module module in moduleList)
 			{
 				moduleConfig.Add(module.name, module.GetConfigData());
 			}
@@ -183,10 +288,10 @@ namespace HydraMenu.modules
 
 		public void LoadConfigData(Dictionary<string, Dictionary<string, JsonElement>> moduleConfig)
 		{
-			foreach((string moduleName, Dictionary<string, JsonElement> configData) in moduleConfig)
+			foreach ((string moduleName, Dictionary<string, JsonElement> configData) in moduleConfig)
 			{
 				int moduleIndex = Array.FindIndex(moduleList, r => r.name == moduleName);
-				if(moduleIndex == -1)
+				if (moduleIndex == -1)
 				{
 					Hydra.Log.LogWarning($"Config has entry for module {moduleName} when there is no such module");
 					continue;
@@ -201,15 +306,17 @@ namespace HydraMenu.modules
 		public void Update()
 		{
 			// If PlayerControl::Data isn't null, then we know the player has fully loaded into the game
-			if(PlayerControl.LocalPlayer == null || PlayerControl.LocalPlayer.Data == null) return;
+			if (PlayerControl.LocalPlayer == null || PlayerControl.LocalPlayer.Data == null || HudManager.Instance == null) return;
 
-			if(unlockSabotageButton.SabotageAsCrewmate) HudManager.Instance.SabotageButton.gameObject.SetActive(true);
-			if(ventAsCrewmate.Enabled) HudManager.Instance.ImpostorVentButton.gameObject.SetActive(true);
+			if (unlockSabotageButton != null && unlockSabotageButton.SabotageAsCrewmate && HudManager.Instance.SabotageButton != null)
+				HudManager.Instance.SabotageButton.gameObject.SetActive(true);
+			if (ventAsCrewmate != null && ventAsCrewmate.Enabled && HudManager.Instance.ImpostorVentButton != null)
+				HudManager.Instance.ImpostorVentButton.gameObject.SetActive(true);
 		}
 
 		public void OnDestroy()
 		{
-			foreach(Module module in moduleList)
+			foreach (Module module in moduleList)
 			{
 				module.Enabled = false;
 			}
