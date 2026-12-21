@@ -1,4 +1,4 @@
-﻿using HarmonyLib;
+using HarmonyLib;
 
 namespace HydraMenu.modules.spoofer
 {
@@ -22,30 +22,27 @@ namespace HydraMenu.modules.spoofer
 		}
 
 		[HarmonyPatch(typeof(Constants), nameof(Constants.GetBroadcastVersion))]
-		class BroadcastVersion
-		{
-			static bool Prefix(ref int __result)
-			{
-				// Starting a local lobby or entering Freeplay will bug out if we are using a spoofed version
-				if(!Instance.Enabled || AmongUsClient.Instance == null || AmongUsClient.Instance.NetworkMode != NetworkModes.OnlineGame) return true;
+class BroadcastVersion
+{
+	static bool Prefix(ref int __result)
+	{
+		// Starting a local lobby or entering Freeplay will bug out if we are using a spoofed version
+		if(Instance == null || !Instance.Enabled || AmongUsClient.Instance == null || AmongUsClient.Instance.NetworkMode != NetworkModes.OnlineGame) return true;
 
-				__result = Instance.SpoofedVersion;
-				if(Instance.UseModdedProtocol) __result += Instance.MODDED_PROTOCOL_CONSTANT;
+		__result = Instance.SpoofedVersion;
+		if(Instance.UseModdedProtocol) __result += Instance.MODDED_PROTOCOL_CONSTANT;
 
-				return false;
-			}
-		}
-
-		[HarmonyPatch(typeof(Constants), nameof(Constants.IsVersionModded))]
-		class MarkVersionModded
-		{
-			static bool Prefix(ref bool __result)
-			{
-				if(!Instance.Enabled || !Instance.UseModdedProtocol) return true;
-
-				__result = true;
-				return false;
-			}
-		}
+		return false;
 	}
 }
+
+[HarmonyPatch(typeof(Constants), nameof(Constants.IsVersionModded))]
+class MarkVersionModded
+{
+	static bool Prefix(ref bool __result)
+	{
+		if(Instance == null || !Instance.Enabled || !Instance.UseModdedProtocol) return true;
+
+		__result = true;
+		return false;
+	}
