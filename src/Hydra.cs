@@ -161,6 +161,11 @@ internal class Hydra : BasePlugin
 
 			Log.LogInfo("Adding mod stamp");
 			ModManager.Instance.ShowModStamp();
+         
+         UnityEngine.QualitySettings.vSyncCount = 0;
+         UnityEngine.Application.targetFrameRate = 90;
+         Hydra.Log.LogInfo($"[FPS] vSync={UnityEngine.QualitySettings.vSyncCount}, target={UnityEngine.Application.targetFrameRate}");
+
 		}
 	}
 }
