@@ -93,7 +93,7 @@ namespace HydraMenu.network
 
 			if(IsGlobal || AmTarget)
 			{
-				Object.Destroy(netObject.gameObject);
+				UnityEngine.Object.Destroy(netObject.gameObject);
 				AmongUsClient.Instance.RemoveNetObject(netObject);
 				if(AmTarget) return;
 			}
