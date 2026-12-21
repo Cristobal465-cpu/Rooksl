@@ -14,6 +14,10 @@ namespace Hydra
         // Si lo activas en true, también imprimirá mensajes Verbose/VeryVerbose del SDK de EOS.
         public static bool LogVerboseEosSdk = false;
 
+        // En Il2CppInterop (Android ARM64), parchear métodos con parámetros `ref` (&) de EOS
+        // rompe el trampoline y lanza NullReferenceException.
+        public static bool PatchByRefMethods = false;        
+
         private const BindingFlags AllDeclared =
             BindingFlags.Public |
             BindingFlags.NonPublic |
