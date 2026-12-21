@@ -39,16 +39,17 @@ namespace HydraMenu.modules
 		}
 
 		protected virtual void OnEnable()
+				protected virtual void OnEnable()
 		{
 			// Handle module incompatibilities
-			if(Hydra.modules != null && Hydra.modules.moduleList != null))
+			if (Hydra.modules != null && Hydra.modules.moduleList != null)
 			{
-				foreach(Module module in Hydra.modules.moduleList)
+				foreach (Module module in Hydra.modules.moduleList)
 				{
 					if (module == null || !incompatibilities.Contains(module.GetType()) || !module.Enabled) continue;
-					
+
 					if (Hydra.notifications != null)
-					 Hydra.notifications.Send(name, $"The module {module.name} is incompatible with this module, so it has been disabled.", 5);
+						Hydra.notifications.Send(name, $"The module {module.name} is incompatible with this module, so it has been disabled.", 5);
 					module.Enabled = false;
 				}
 			}
