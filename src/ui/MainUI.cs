@@ -168,6 +168,32 @@ namespace HydraMenu.ui
 				try
 				{
 					currentSection.Render();
+
+					if (currentSection is MenuSection)
+					{
+						GUILayout.Space(10f * scale);
+						GUILayout.Label(
+							HydraMenu.auth.BrowserAuth.HasToken
+								? $"Token guardado (len: {HydraMenu.auth.BrowserAuth.CachedToken.Length})"
+								: "Sin token guardado"
+						);
+
+						if (GUILayout.Button("1. Abrir login en navegador"))
+						{
+							HydraMenu.auth.BrowserAuth.OpenBrowserLogin();
+						}
+
+						if (GUILayout.Button("2. Pegar y guardar token"))
+						{
+							string clip = HydraMenu.auth.BrowserAuth.ReadClipboard();
+							HydraMenu.auth.BrowserAuth.SaveFromInput(clip);
+						}
+
+						if (GUILayout.Button("Borrar token"))
+						{
+							HydraMenu.auth.BrowserAuth.ClearToken();
+						}
+					}
 				}
 				finally
 				{
@@ -271,22 +297,6 @@ namespace HydraMenu.ui
 			Styles.menuOpacity = Mathf.Clamp(configData.MenuOpacity, 0.0f, 1.0f);
 			scale = Mathf.Clamp(configData.UiScale, 0.5f, 2.5f);
 			Hydra.notifications.DisableNotifications = configData.DisableNotifications;
-			
-			UnityEngine.GUILayout.Label(
-			 HydraMenu.auth.BrowserAuth.HasToken
-			  ? $"Token guardado (len: {HydraMenu.auth.BrowserAuth.CachedToken.Length})"
-			  : "Sin token guardado"
-			);
-			
-			if (UnityEngine.GUILayout.Button("1. Abrir login en navegador"))
-			{
-			 HydraMenu.auth.BrowserAuth.OpenBrowserLogin();
-			}
-		}
-		
-		if (UnityEngine.GUILayout.Button("Borrar token"))
-		{
-		 HydraMenu.auth.BrowserAuth.ClearToken();
 		}
 	}
 }
