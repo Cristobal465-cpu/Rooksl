@@ -37,9 +37,9 @@ namespace HydraMenu.network
 		}
 
 		private bool AmTarget
-      {
-	      get { return !skipLocalHandling && AmongUsClient.Instance != null && targetClientId == AmongUsClient.Instance.ClientId; }
-      }
+		{
+			get { return !skipLocalHandling && AmongUsClient.Instance != null && targetClientId == AmongUsClient.Instance.ClientId; }
+		}
 
 		private void WriteGameDataHeader()
 		{
@@ -218,7 +218,7 @@ namespace HydraMenu.network
 			msgCount++;
 		}
 
-		public void QueueSendChat(PlayerControl source, string text)
+				public void QueueSendChat(PlayerControl source, string text)
 		{
 			if(IsGlobal || AmTarget)
 			{
@@ -445,27 +445,27 @@ namespace HydraMenu.network
 				Hydra.Log.LogError($"[QueueUpdateSystem] Null ref: source={source != null}, ship={ShipStatus.Instance != null}, client={AmongUsClient.Instance != null}, system={system}");
 				return;
 			}
-           
-         if(ShipStatus.Instance.Systems == null || !ShipStatus.Instance.Systems.ContainsKey(system))
-         {
-          Hydra.Log.LogWarning($"[QueueUpdateSystem] Sistema {system} no existe en {ShipStatus.Instance.GetIl2CppType().Name} (Map={Utilities.GetCurrentMap()})");
-          return;
-         }
-         
-         if(IsGlobal || AmTarget)
-         {
-          try
-          {
-           ShipStatus.Instance.UpdateSystem(system, source, value);
-          }
-          catch(Exception es)
-          {
-           Hydra.Log.LogError($"[QueueUpdateSystem] Falló UpdateSystem({system}, val={value}) en {ShipStatus.Instance.GetIl2CppType().Name}: {ex}");
-		  }
-		  
-		  if(AmTarget) return;
-		 }
-		 
+
+			if(ShipStatus.Instance.Systems == null || !ShipStatus.Instance.Systems.TryGetValue(system, out ISystemType systemType) || systemType == null)
+			{
+				Hydra.Log.LogWarning($"[QueueUpdateSystem] Sistema {system} no existe en {ShipStatus.Instance.GetIl2CppType().Name} (Map={Utilities.GetCurrentMap()})");
+				return;
+			}
+
+			if(IsGlobal || AmTarget)
+			{
+				try
+				{
+					ShipStatus.Instance.UpdateSystem(system, source, value);
+				}
+				catch(Exception ex)
+				{
+					Hydra.Log.LogError($"[QueueUpdateSystem] Falló UpdateSystem({system}, val={value}) en {ShipStatus.Instance.GetIl2CppType().Name}: {ex}");
+				}
+
+				if(AmTarget) return;
+			}
+
 			writer.StartMessage((byte)GameDataTypes.RpcFlag);
 			writer.WritePacked(ShipStatus.Instance.NetId);
 			writer.Write((byte)RpcCalls.UpdateSystem);
@@ -479,33 +479,33 @@ namespace HydraMenu.network
 
 		public void QueueUpdateSystem(PlayerControl source, SystemTypes system, MessageWriter msg)
 		{
-		    if(source == null || msg == null || ShipStatus.Instance == null || AmongUsClient.Instance == null)
-		    {
-		     Hydra.Log.LogError($"[QueueUpdateSystem] Null ref (msg): source={source != null}, msg={msg != null}, ship={ShipStatus.Instance != null}, client={AmongUsClient.Instance != null}, system={system}");
-		     return;
-		    }
-		    
-		    if(ShipStatus.Instance.Systems == null || !ShipStatus.Instance.Systems.ContainsKey(system))
-		    {
-		     Hydra.Log.LogWarning($"[QueueUpdateSystem] Sistema {system} no existe en {ShipStatus.Instance.GetIl2CppType().Name} (Map={Utilities.GetCurrentMap()})");
-		     return;
-		    }
-		    
+			if(source == null || msg == null || ShipStatus.Instance == null || AmongUsClient.Instance == null)
+			{
+				Hydra.Log.LogError($"[QueueUpdateSystem] Null ref (msg): source={source != null}, msg={msg != null}, ship={ShipStatus.Instance != null}, client={AmongUsClient.Instance != null}, system={system}");
+				return;
+			}
+
+			if(ShipStatus.Instance.Systems == null || !ShipStatus.Instance.Systems.TryGetValue(system, out ISystemType systemType) || systemType == null)
+			{
+				Hydra.Log.LogWarning($"[QueueUpdateSystem] Sistema {system} no existe en {ShipStatus.Instance.GetIl2CppType().Name} (Map={Utilities.GetCurrentMap()})");
+				return;
+			}
+
 			if(IsGlobal || AmTarget)
 			{
 				MessageReader reader = MessageReader.Get(msg.ToByteArray(false));
 				try
 				{
-				 ShipStatus.Instance.UpdateSystem(system, source, reader);
+					ShipStatus.Instance.UpdateSystem(system, source, reader);
 				}
 				catch(Exception ex)
 				{
-				 Hydra.Log.LogError($"[QueueUpdateSystem] Falló UpdateSystem({system}, msg) en {ShipStatus.Instance.GetIl2CppType().Name}: {ex}");
-				 }
-				 finally
-				 {
-				  reader.Recycle();
-				 }
+					Hydra.Log.LogError($"[QueueUpdateSystem] Falló UpdateSystem({system}, msg) en {ShipStatus.Instance.GetIl2CppType().Name}: {ex}");
+				}
+				finally
+				{
+					reader.Recycle();
+				}
 
 				if(AmTarget) return;
 			}
@@ -589,219 +589,4 @@ namespace HydraMenu.network
 			QueueSetPetStr(source, pet, ++source.Data.DefaultOutfit.PetSequenceId);
 		}
 
-		public void QueueSetPetStr(PlayerControl source, string pet, byte seqId)
-		{
-			if(IsGlobal || AmTarget)
-			{
-				source.SetPet(pet, source.Data.DefaultOutfit.ColorId);
-				if(AmTarget) return;
-			}
-
-			writer.StartMessage((byte)GameDataTypes.RpcFlag);
-			writer.WritePacked(source.NetId);
-			writer.Write((byte)RpcCalls.SetPetStr);
-			writer.Write(pet);
-			writer.Write(seqId);
-			writer.EndMessage();
-
-			msgCount++;
-		}
-
-		public void QueueSetVisorStr(PlayerControl source, string visor)
-		{
-			QueueSetVisorStr(source, visor, ++source.Data.DefaultOutfit.VisorSequenceId);
-		}
-
-		public void QueueSetVisorStr(PlayerControl source, string visor, byte seqId)
-		{
-			if(IsGlobal || AmTarget)
-			{
-				source.SetVisor(visor, source.Data.DefaultOutfit.ColorId);
-				if(AmTarget) return;
-			}
-
-			writer.StartMessage((byte)GameDataTypes.RpcFlag);
-			writer.WritePacked(source.NetId);
-			writer.Write((byte)RpcCalls.SetVisorStr);
-			writer.Write(visor);
-			writer.Write(seqId);
-			writer.EndMessage();
-
-			msgCount++;
-		}
-
-		public void QueueSetNameplateStr(PlayerControl source, string nameplate)
-		{
-			QueueSetNameplateStr(source, nameplate, ++source.Data.DefaultOutfit.NamePlateSequenceId);
-		}
-
-		public void QueueSetNameplateStr(PlayerControl source, string nameplate, byte seqId)
-		{
-			if(IsGlobal || AmTarget)
-			{
-				source.SetNamePlate(nameplate);
-				if(AmTarget) return;
-			}
-
-			writer.StartMessage((byte)GameDataTypes.RpcFlag);
-			writer.WritePacked(source.NetId);
-			writer.Write((byte)RpcCalls.SetNamePlateStr);
-			writer.Write(nameplate);
-			writer.Write(seqId);
-			writer.EndMessage();
-
-			msgCount++;
-		}
-
-		public void QueueSetRole(PlayerControl source, RoleTypes role, bool canOverride = false)
-		{
-			if(IsGlobal || AmTarget)
-			{
-				source.StartCoroutine(source.CoSetRole(role, canOverride));
-				if(AmTarget) return;
-			}
-
-			writer.StartMessage((byte)GameDataTypes.RpcFlag);
-			writer.WritePacked(source.NetId);
-			writer.Write((byte)RpcCalls.SetRole);
-			writer.Write((ushort)role);
-			writer.Write(canOverride);
-			writer.EndMessage();
-
-			msgCount++;
-		}
-
-		public void QueueProtectPlayer(PlayerControl source, PlayerControl target)
-		{
-			QueueProtectPlayer(source, target, source.Data.DefaultOutfit.ColorId);
-		}
-
-		public void QueueProtectPlayer(PlayerControl source, PlayerControl target, int colorId)
-		{
-			if(IsGlobal || AmTarget)
-			{
-				source.ProtectPlayer(target, colorId);
-				if(AmTarget) return;
-			}
-
-			writer.StartMessage((byte)GameDataTypes.RpcFlag);
-			writer.WritePacked(source.NetId);
-			writer.Write((byte)RpcCalls.ProtectPlayer);
-			writer.WriteNetObject(target);
-			writer.Write(colorId);
-			writer.EndMessage();
-
-			msgCount++;
-		}
-
-		public void QueueShapeshift(PlayerControl source, PlayerControl target, bool shouldAnimate)
-		{
-			if(IsGlobal || AmTarget)
-			{
-				source.Shapeshift(target, shouldAnimate);
-				if(AmTarget) return;
-			}
-
-			writer.StartMessage((byte)GameDataTypes.RpcFlag);
-			writer.WritePacked(source.NetId);
-			writer.Write((byte)RpcCalls.Shapeshift);
-			writer.WriteNetObject(target);
-			writer.Write(shouldAnimate);
-			writer.EndMessage();
-
-			msgCount++;
-		}
-
-		public void QueuePet(PlayerControl source, Vector2 playerPos, Vector2 petPos)
-		{
-			if(IsGlobal || AmTarget)
-			{
-				source.MyPhysics.PetPet(playerPos, petPos);
-				if(AmTarget) return;
-			}
-
-			writer.StartMessage((byte)GameDataTypes.RpcFlag);
-			writer.WritePacked(source.MyPhysics.NetId);
-			writer.Write((byte)RpcCalls.Pet);
-			NetHelpers.WriteVector2(playerPos, writer);
-			NetHelpers.WriteVector2(petPos, writer);
-			writer.EndMessage();
-
-			msgCount++;
-		}
-
-		public void QueueUseZipline(PlayerControl source, ZiplineBehaviour zipline, bool fromTop)
-		{
-			if(IsGlobal || AmTarget)
-			{
-				zipline.Use(source, fromTop);
-				if(AmTarget) return;
-			}
-
-			writer.StartMessage((byte)GameDataTypes.RpcFlag);
-			writer.WritePacked(source.NetId);
-			writer.Write((byte)RpcCalls.UseZipline);
-			writer.Write(fromTop);
-			writer.EndMessage();
-
-			msgCount++;
-		}
-
-		public void QueueTriggerSpore(PlayerControl source, Mushroom mushroom)
-		{
-			if(IsGlobal || AmTarget)
-			{
-				mushroom.TriggerSpores();
-				if(AmTarget) return;
-			}
-
-			writer.StartMessage((byte)GameDataTypes.RpcFlag);
-			writer.WritePacked(source.NetId);
-			writer.Write((byte)RpcCalls.TriggerSpores);
-			writer.Write(mushroom.Id);
-			writer.EndMessage();
-
-			msgCount++;
-		}
-
-		public void QueueLobbyTimeExpiring(int timer)
-		{
-			if(IsGlobal || AmTarget)
-			{
-				LobbyBehaviour.Instance.HandleLobbyTimerExtensionRequest(timer, false, 255, 0, 0);
-				if(AmTarget) return;
-			}
-
-			writer.StartMessage((byte)GameDataTypes.RpcFlag);
-			writer.WritePacked(LobbyBehaviour.Instance.NetId);
-			writer.Write((byte)RpcCalls.SpiritGuideMessage);
-			writer.WriteBytesAndSize(sprites);
-			writer.EndMessage();
-
-			msgCount++;
-		}
-
-		public void FinishBatch()
-		{
-			writer.EndMessage();
-
-			int packingLimit = AmongUsClient.Instance.GetMaxMessagePackingLimit();
-			if(msgCount > packingLimit)
-			{
-				Hydra.Log.LogWarning($"BatchedMessage has {msgCount} packed messages, which exceeds the packed message limit of {packingLimit}. This may result in anticheat disconnections");
-			}
-
-			if(writer.Length > 1201)
-			{
-				Hydra.Log.LogWarning($"BatchedMessage has a size of {writer.Length} bytes, which exceeds the vanilla limit of 1201 bytes. This may result in anticheat disconnections");
-			}
-
-			if(msgCount > 0)
-			{
-				AmongUsClient.Instance.SendOrDisconnect(writer);
-			}
-
-			writer.Recycle();
-		}
-	}
-}
+		public void QueueSetPetStr(PlayerControl source, string pet, byte seqId
