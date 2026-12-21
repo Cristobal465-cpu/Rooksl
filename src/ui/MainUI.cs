@@ -9,29 +9,29 @@ namespace HydraMenu.ui
 		// Current window
 		public KeyCode menuKey = KeyCode.Insert;
 		public bool visible = true; // Empieza abierto para verificar que el menú cargó
-		public static float scale = 1.0f;
+		public static float scale = 1.4f;
 
-		// Variables faltantes para arrastrar la ventana principal
+		// Variables para arrastrar la ventana principal
 		private bool isDragging = false;
 		private Vector2 mouseDelta;
 
-		// Botón flotante táctil para Android
-		private Rect toggleButtonRect = new Rect(20, 120, 110, 45);
+		// Botón flotante táctil para Android (más grande para tablet)
+		private Rect toggleButtonRect = new Rect(20, 120, 155, 60);
 		private bool isDraggingButton = false;
 		private bool buttonWasDragged = false;
 		private Vector2 buttonDragOffset;
 		private Vector2 buttonMouseDownPos;
 
-		public static Vector2 windowPosition = new Vector2(250, 100);
+		public static Vector2 windowPosition = new Vector2(220, 90);
 		public static Vector2 WindowSize
 		{
-			get { return new Vector2(500, 470) * scale; }
+			get { return new Vector2(520, 470) * scale; }
 		}
 
 		// UI Header
 		public static Vector2 HeaderSize
 		{
-			get { return new Vector2(WindowSize.x, 20 * scale); }
+			get { return new Vector2(WindowSize.x, 26 * scale); }
 		}
 
 		public static Vector2 HeaderPosition
@@ -45,7 +45,7 @@ namespace HydraMenu.ui
 
 		public static Vector2 SectionListSize
 		{
-			get { return new Vector2(100 * scale, WindowSize.y - HeaderSize.y); }
+			get { return new Vector2(105 * scale, WindowSize.y - HeaderSize.y); }
 		}
 
 		public static Vector2 SectionListPosition
@@ -55,7 +55,7 @@ namespace HydraMenu.ui
 
 		public static Vector2 SectionButtonSize
 		{
-			get { return new Vector2(SectionListSize.x, 25 * scale); }
+			get { return new Vector2(SectionListSize.x, 28 * scale); }
 		}
 
 		// Feature Pane
@@ -100,7 +100,7 @@ namespace HydraMenu.ui
 		public void OnGUI()
 		{
 			// Botón táctil flotante siempre visible (se puede arrastrar o tocar para abrir/cerrar)
-			GUI.skin.button.fontSize = (int)(14 * scale);
+			GUI.skin.button.fontSize = Math.Clamp((int)(14 * scale), 14, 22);
 			Event e = Event.current;
 
 			if (e.type == EventType.MouseDown && toggleButtonRect.Contains(e.mousePosition))
@@ -116,8 +116,8 @@ namespace HydraMenu.ui
 				{
 					buttonWasDragged = true;
 				}
-				toggleButtonRect.x = e.mousePosition.x - buttonDragOffset.x;
-				toggleButtonRect.y = e.mousePosition.y - buttonDragOffset.y;
+				toggleButtonRect.x = Mathf.Clamp(e.mousePosition.x - buttonDragOffset.x, 0f, Mathf.Max(0f, Screen.width - toggleButtonRect.width));
+				toggleButtonRect.y = Mathf.Clamp(e.mousePosition.y - buttonDragOffset.y, 0f, Mathf.Max(0f, Screen.height - toggleButtonRect.height));
 			}
 			else if (e.type == EventType.MouseUp)
 			{
@@ -133,7 +133,14 @@ namespace HydraMenu.ui
 
 			HandleBoxMovement();
 
-			GUI.skin.label.fontSize = (int)(13 * scale);
+			// Mantener la ventana dentro de los límites de la pantalla
+			windowPosition.x = Mathf.Clamp(windowPosition.x, 0f, Mathf.Max(0f, Screen.width - WindowSize.x));
+			windowPosition.y = Mathf.Clamp(windowPosition.y, 0f, Mathf.Max(0f, Screen.height - WindowSize.y));
+
+			int scaledTextSize = Math.Max(12, (int)(13 * scale));
+			GUI.skin.label.fontSize = scaledTextSize;
+			GUI.skin.toggle.fontSize = scaledTextSize;
+			GUI.skin.button.fontSize = Math.Max(12, (int)(13 * scale));
 
 			// Render UI box
 			GUI.Box(new Rect(windowPosition.x, windowPosition.y, WindowSize.x, WindowSize.y), $"{MyPluginInfo.PLUGIN_NAME} - {MyPluginInfo.PLUGIN_VERSION}", Styles.MainBox);
@@ -144,8 +151,33 @@ namespace HydraMenu.ui
 				RenderTab(i, sections[i]);
 			}
 
-			// Renderizar la sección activa (verifica en Section.cs si el método se llama Render())
-			sections[activeTab].Render();
+			// Encerrar el contenido de la sección activa dentro del panel derecho con scroll
+			float padding = 8f * scale;
+			Rect featureAreaRect = new Rect(
+				FeaturePanePosition.x + padding,
+				FeaturePanePosition.y + padding,
+				Mathf.Max(10f, FeaturePaneSize.x - (padding * 2f)),
+				Mathf.Max(10f, FeaturePaneSize.y - (padding * 2f))
+			);
+
+			Section currentSection = sections[activeTab];
+			GUILayout.BeginArea(featureAreaRect);
+			try
+			{
+				currentSection.scrollVector = GUILayout.BeginScrollView(currentSection.scrollVector);
+				try
+				{
+					currentSection.Render();
+				}
+				finally
+				{
+					GUILayout.EndScrollView();
+				}
+			}
+			finally
+			{
+				GUILayout.EndArea();
+			}
 		}
 
 		private void HandleBoxMovement()
@@ -156,7 +188,7 @@ namespace HydraMenu.ui
 			switch (currentEvent.type)
 			{
 				case EventType.MouseDown:
-					if (!IsInBox(mousePos)) break;
+					if (!IsInHeader(mousePos)) break;
 
 					isDragging = true;
 					mouseDelta = currentEvent.mousePosition - windowPosition;
@@ -175,13 +207,13 @@ namespace HydraMenu.ui
 			}
 		}
 
-		private bool IsInBox(Vector2 mousePos)
+		private bool IsInHeader(Vector2 mousePos)
 		{
 			return
-				mousePos.x >= windowPosition.x &&
-				mousePos.x <= (windowPosition.x + WindowSize.x) &&
-				mousePos.y >= windowPosition.y &&
-				mousePos.y <= (windowPosition.y + WindowSize.y);
+				mousePos.x >= HeaderPosition.x &&
+				mousePos.x <= (HeaderPosition.x + HeaderSize.x) &&
+				mousePos.y >= HeaderPosition.y &&
+				mousePos.y <= (HeaderPosition.y + HeaderSize.y);
 		}
 
 		private void RenderTab(byte position, Section section)
@@ -237,7 +269,7 @@ namespace HydraMenu.ui
 
 			Styles.primaryColor = (Styles.UIColors)Math.Clamp((int)configData.PrimaryColor, 0, Styles.ColorValues.Count - 1);
 			Styles.menuOpacity = Mathf.Clamp(configData.MenuOpacity, 0.0f, 1.0f);
-			scale = Mathf.Clamp(configData.UiScale, 0.5f, 2.0f);
+			scale = Mathf.Clamp(configData.UiScale, 0.5f, 2.5f);
 			Hydra.notifications.DisableNotifications = configData.DisableNotifications;
 		}
 	}
