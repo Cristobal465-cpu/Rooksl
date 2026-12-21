@@ -18,10 +18,10 @@ namespace HydraMenu.modules
 			get { return _enabled; }
 			set
 			{
-				if(_enabled == value) return;
+				if (_enabled == value) return;
 				_enabled = value;
 
-				if(value)
+				if (value)
 				{
 					OnEnable();
 				}
@@ -41,14 +41,14 @@ namespace HydraMenu.modules
 		protected virtual void OnEnable()
 		{
 			// Handle module incompatibilities
-			if(Hydra.modules != null && Hydra.modules.moduleList != null))
+			if (Hydra.modules != null && Hydra.modules.moduleList != null)
 			{
-				foreach(Module module in Hydra.modules.moduleList)
+				foreach (Module module in Hydra.modules.moduleList)
 				{
 					if (module == null || !incompatibilities.Contains(module.GetType()) || !module.Enabled) continue;
-					
+
 					if (Hydra.notifications != null)
-					 Hydra.notifications.Send(name, $"The module {module.name} is incompatible with this module, so it has been disabled.", 5);
+						Hydra.notifications.Send(name, $"The module {module.name} is incompatible with this module, so it has been disabled.", 5);
 					module.Enabled = false;
 				}
 			}
@@ -63,7 +63,7 @@ namespace HydraMenu.modules
 			Type type = GetType();
 			PropertyInfo[] properties = type.GetProperties();
 
-			foreach(PropertyInfo property in properties)
+			foreach (PropertyInfo property in properties)
 			{
 				configData.Add(property.Name, JsonSerializer.SerializeToElement(property.GetValue(this, null)));
 			}
@@ -73,16 +73,20 @@ namespace HydraMenu.modules
 
 		public void LoadConfigData(Dictionary<string, JsonElement> configData)
 		{
+			if (configData == null) return;
+
 			Type type = GetType();
 
-			foreach((string propertyName, JsonElement propertyValue) in configData)
+			foreach ((string propertyName, JsonElement propertyValue) in configData)
 			{
 				PropertyInfo property = type.GetProperty(propertyName);
-				if(property == null)
+				if (property == null)
 				{
 					Hydra.Log.LogWarning($"Config has setting {propertyName} for module {name} when this module has no such setting");
 					continue;
 				}
+
+				if (!property.CanWrite) continue;
 
 				property.SetValue(this, propertyValue.Deserialize(property.PropertyType));
 			}
