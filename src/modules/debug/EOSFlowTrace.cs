@@ -10,8 +10,7 @@ namespace HydraMenu.modules.debug
     [HarmonyPatch]
     public static class EOSFlowTrace
     {
-        private static readonly ManualLogSource Log = Logger.CreateLogSource("EOSFlowTrace");
-
+        private static readonly ManualLogSource Log = BepInEx.Logging.Logger.CreateLogSource("EOSFlowTrace");        
         private static readonly string[] TrackedMethods =
         {
             "StartInitialLoginFlow",
