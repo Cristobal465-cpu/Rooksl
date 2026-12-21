@@ -63,7 +63,7 @@ internal class Hydra : BasePlugin
 		ModManager.Instance.gameObject.SetActive(false);
 	}
 
-	[HarmonyPatch(typeof(MainMenuManager), nameof(MainMenuManager.Awake))]
+		[HarmonyPatch(typeof(MainMenuManager), nameof(MainMenuManager.Awake))]
 	class OnGameLoad
 	{
 		public static void Postfix()
@@ -73,23 +73,38 @@ internal class Hydra : BasePlugin
 				_componentsInitialized = true;
 				Log.LogInfo("CHK 3: Creando componentes en MainMenuManager.Awake");
 
-				try { mainUI = _instance.AddComponent<MainUI>(); } 
+				try { mainUI = _instance.AddComponent<MainUI>(); }
 				catch (System.Exception ex) { Log.LogError($"Falló MainUI: {ex}"); }
-				
-	            try{notifications_instanceAddComponent<NotificationManager>(); }.         
-	            catch (System.Exception ex) { Log.LogError($"Falló NotificationManager: {ex}"); }				
 
-                try { routines = _instance.AddComponent<RoutineManager>() }
-	            catch (System.Exception ex) { Log.LogError($"Falló RoutineManager: {ex}"); }
-	            
-	            try { modules = _instance.AddComponent<ModuleManager>(); }
-                catch (System.Exception ex) { Log.LogError($"Falló ModuleManager: {ex}"); }
-                
-                Log.LogInfo("CHK 4: Antes de config.Initialize");
-                config.Initialize();
+				try { notifications = _instance.AddComponent<NotificationManager>(); }
+				catch (System.Exception ex) { Log.LogError($"Falló NotificationManager: {ex}"); }
 
-                if (_harmonyFailed && notifications != null)
-	{
-		notifications.Send("Fatal Error", "Harmony patches failed to load.", 9999);
+				try { routines = _instance.AddComponent<RoutineManager>(); }
+				catch (System.Exception ex) { Log.LogError($"Falló RoutineManager: {ex}"); }
+
+				try { modules = _instance.AddComponent<ModuleManager>(); }
+				catch (System.Exception ex) { Log.LogError($"Falló ModuleManager: {ex}"); }
+
+				Log.LogInfo("CHK 4: Antes de config.Initialize");
+				config.Initialize();
+
+				if (_harmonyFailed && notifications != null)
+				{
+					notifications.Send("Fatal Error", "Harmony patches failed to load.", 9999);
+				}
+			}
+
+			int broadcastVersion = Constants.GetBroadcastVersion();
+
+			if (!GameAssets.BroadcastVersions.ContainsKey(broadcastVersion))
+			{
+				Log.LogWarning($"BroadcastVersion list is missing broadcast version {broadcastVersion}");
+
+				GameAssets.BroadcastVersions.Add(broadcastVersion, ReferenceDataManager.Instance.Refdata.userFacingVersion);
+			}
+
+			Log.LogInfo("Adding mod stamp");
+			ModManager.Instance.ShowModStamp();
+		}
 	}
 }
