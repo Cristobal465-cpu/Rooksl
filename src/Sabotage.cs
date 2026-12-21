@@ -1,4 +1,4 @@
-﻿using HydraMenu.network;
+using HydraMenu.network;
 using Il2CppInterop.Runtime;
 using System.Collections.Generic;
 
@@ -137,16 +137,25 @@ namespace HydraMenu
 
 		public static void SabotageSystem(SystemTypes system, int targetClientId = -2)
 		{
+		    if(ShipStatus.Instance == null || AmongUsClient.Instance == null || PlayerControl.LocalPlayer == null) return;
+		    
 			if(!UpdateSystemsDirectly)
 			{
 				ShipStatus.Instance.RpcUpdateSystem(SystemTypes.Sabotage, (byte)system);
 				return;
 			}
-
+			
+            if(ShipStatus.Instance.Systems == null || !ShipStatus.Instance.Systems.ContainsKey(system))
+            {
+             Hydra.Log.LogWarning($"[SabotageSystem] Sistema {system} no existe en {ShipStatus.Instance.GetIl2CppType().Name} (Map={Utilities.GetCurrentMap()})");
+             return;
+            }
+            
 			BatchedMessage batch = new BatchedMessage(targetClientId == -2 ? AmongUsClient.Instance.HostId : targetClientId);
-
-			switch(system)
-			{
+			try
+            {
+		   	 switch(system)
+			 {
 				case SystemTypes.Reactor:
 				case SystemTypes.Laboratory:
 				case SystemTypes.HeliSabotage:
@@ -179,7 +188,9 @@ namespace HydraMenu
 					Hydra.Log.LogError($"Attempted to sabotage unknown system {system}");
 					break;
 			}
-
+           }
+           finally
+           {
 			batch.FinishBatch();
 		}
 
@@ -205,7 +216,9 @@ namespace HydraMenu
 					break;
 
 				case SystemTypes.Electrical:
+				    if(!ShipStatus.Instance.Systems.TryGetValue(SystemTypes.Electrical, out ISystemType elecSys)) break;
 					SwitchSystem switches = ShipStatus.Instance.Systems[SystemTypes.Electrical].Cast<SwitchSystem>();
+					if(switches == null) break;
 
 					// Hydra.Log.LogMessage($"Actual: {switches.ActualSwitches}, expected: {switches.ExpectedSwitches}");
 					int amount = switches.ActualSwitches ^ switches.ExpectedSwitches;
@@ -229,7 +242,7 @@ namespace HydraMenu
 						Hydra.Log.LogInfo("Attempted to fix Mushroom Mixup, we are not the host so nothing can be done");
 						break;
 					}
-
+                    if(!ShipStatus.Instance.Systems.TryGetValue(SystemTypes.MushroomMixupSabotage, out ISystemType mixusSys)) break;
 					MushroomMixupSabotageSystem mixupSystem = ShipStatus.Instance.Systems[SystemTypes.MushroomMixupSabotage].Cast<MushroomMixupSabotageSystem>();
 
 					if(!mixupSystem.IsActive)
@@ -274,6 +287,8 @@ namespace HydraMenu
 
 		public static void UnlockDoor(SystemTypes system)
 		{
+		    if(ShipStatus.Instance == null) return;
+		    
 			for(byte i = 0; i < ShipStatus.Instance.AllDoors.Count; i++)
 			{
 				OpenableDoor door = ShipStatus.Instance.AllDoors[i];
@@ -285,6 +300,8 @@ namespace HydraMenu
 
 		public static void UnlockDoor(int id)
 		{
+		    if(ShipStatus.Instance == null || id < 0 || ID >= ShipStatus.Instance.AllDoors.Count) return;
+		    
 			MapNames currentMap = Utilities.GetCurrentMap();
 			if(currentMap != MapNames.Skeld)
 			{
@@ -302,6 +319,8 @@ namespace HydraMenu
 
 		public static void UnlockDoor(OpenableDoor door, int index = 0)
 		{
+		    if (door == null || ShipStatus.Instance == null || AmongUsClient.Instance == null) return;
+		    
 			if(!AmongUsClient.Instance.AmHost)
 			{
 				ShipStatus.Instance.RpcUpdateSystem(SystemTypes.Doors, (byte)(door.Id | 64));
@@ -318,8 +337,8 @@ namespace HydraMenu
 			}
 			else if(doorType == Il2CppType.From(typeof(PlainDoor)) || doorType == Il2CppType.From(typeof(MushroomWallDoor)))
 			{
-				DoorsSystemType doorSystem = ShipStatus.Instance.Systems[SystemTypes.Doors].Cast<DoorsSystemType>();
-				doorSystem.IsDirty = true;
+				DoorsSystemType doorSystem = rawDoorSystem.TryCast<DoorsSystemType>();
+				if (doorSystem) != null) doorSystem.IsDirty = true;
 			}
 			else
 			{
