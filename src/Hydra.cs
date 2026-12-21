@@ -14,9 +14,12 @@ namespace HydraMenu;
 [BepInPlugin("com.mrd.hydramenu", "Hydra", "2.3.0.0")]
 // [BepInProcess("Among Us.exe")] // Desactivado para Android
 internal class Hydra : BasePlugin
-
 {
 	internal static new ManualLogSource Log;
+	private static Hydra _instance;
+	private static bool _componentsInitialized;
+	private static bool _harmonyFailed;
+
 	private static readonly Harmony harmony = new Harmony(MyPluginInfo.PLUGIN_GUID);
 	public static readonly ConfigManager config = new ConfigManager();
 
@@ -27,22 +30,24 @@ internal class Hydra : BasePlugin
 
 	public override void Load()
 	{
+		_instance = this;
 		Log = base.Log;
 
-		mainUI = AddComponent<MainUI>();
-		notifications = AddComponent<NotificationManager>();
-		modules = AddComponent<ModuleManager>();
-		routines = AddComponent<RoutineManager>();
-
+		Log.LogInfo("CHK 1: Antes de PatchAll");
 		try
 		{
 			harmony.PatchAll();
 		}
 		catch (System.Exception ex)
 		{
+			_harmonyFailed = true;
 			Log.LogError($"Error en Harmony: {ex}");
-			notifications.Send("Fatal Error", "Harmony patches failed to load.", 9999);
 		}
+
+		Log.LogInfo("CHK 2: Antes de config.Initialize");
+		config.Initialize();
+
+		Log.LogInfo($"Plugin {MyPluginInfo.PLUGIN_GUID} has loaded (esperando MainMenuManager.Awake)!");
 	}
 
 	public static void Eject()
@@ -63,17 +68,28 @@ internal class Hydra : BasePlugin
 	{
 		public static void Postfix()
 		{
-			int broadcastVersion = Constants.GetBroadcastVersion();
-
-			if(!GameAssets.BroadcastVersions.ContainsKey(broadcastVersion))
+			if (!_componentsInitialized)
 			{
-				Log.LogWarning($"BroadcastVersion list is missing broadcast version {broadcastVersion}");
+				_componentsInitialized = true;
+				Log.LogInfo("CHK 3: Creando componentes en MainMenuManager.Awake");
 
-				GameAssets.BroadcastVersions.Add(broadcastVersion, ReferenceDataManager.Instance.Refdata.userFacingVersion);
-			}
+				try { mainUI = _instance.AddComponent<MainUI>(); } 
+				catch (System.Exception ex) { Log.LogError($"Falló MainUI: {ex}"); }
+				
+	            try{notifications_instanceAddComponent<NotificationManager>(); }.         
+	            catch (System.Exception ex) { Log.LogError($"Falló NotificationManager: {ex}"); }				
 
-			Log.LogInfo("Adding mod stamp");
-			ModManager.Instance.ShowModStamp();
-		}
+                try { routines = _instance.AddComponent<RoutineManager>() }
+	            catch (System.Exception ex) { Log.LogError($"Falló RoutineManager: {ex}"); }
+	            
+	            try { modules = _instance.AddComponent<ModuleManager>(); }
+                catch (System.Exception ex) { Log.LogError($"Falló ModuleManager: {ex}"); }
+                
+                Log.LogInfo("CHK 4: Antes de config.Initialize");
+                config.Initialize();
+
+                if (_harmonyFailed && notifications != null)
+	{
+		notifications.Send("Fatal Error", "Harmony patches failed to load.", 9999);
 	}
 }
