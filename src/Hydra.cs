@@ -166,6 +166,7 @@ internal class Hydra : BasePlugin
          UnityEngine.Application.targetFrameRate = 90;
          Hydra.Log.LogInfo($"[FPS] vSync={UnityEngine.QualitySettings.vSyncCount}, target={UnityEngine.Application.targetFrameRate}");
 
+			HydraMenu.auth.BrowserAuth.LoadToken();
 		}
 	}
 }
