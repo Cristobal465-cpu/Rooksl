@@ -1,4 +1,4 @@
-﻿using AmongUs.GameOptions;
+using AmongUs.GameOptions;
 using AmongUs.InnerNet.GameDataMessages;
 using AmongUs.QuickChat;
 using AmongUsServer;
@@ -37,9 +37,9 @@ namespace HydraMenu.network
 		}
 
 		private bool AmTarget
-		{
-			get { return !skipLocalHandling && targetClientId == AmongUsClient.Instance.ClientId; }
-		}
+      {
+	      get { return !skipLocalHandling && AmongUsClient.Instance != null && targetClientId == AmongUsClient.Instance.ClientId; }
+      }
 
 		private void WriteGameDataHeader()
 		{
@@ -440,12 +440,32 @@ namespace HydraMenu.network
 
 		public void QueueUpdateSystem(PlayerControl source, SystemTypes system, byte value)
 		{
-			if(IsGlobal || AmTarget)
+			if(source == null || ShipStatus.Instance == null || AmongUsClient.Instance == null)
 			{
-				ShipStatus.Instance.UpdateSystem(system, source, value);
-				if(AmTarget) return;
+				Hydra.Log.LogError($"[QueueUpdateSystem] Null ref: source={source != null}, ship={ShipStatus.Instance != null}, client={AmongUsClient.Instance != null}, system={system}");
+				return;
 			}
-
+           
+         if(ShipStatus.Instance.Systems == null || !ShipStatus.Instance.Systems.ContainsKey(system))
+         {
+          Hydra.Log.LogWarning($"[QueueUpdateSystem] Sistema {system} no existe en {ShipStatus.Instance.GetIl2CppType().Name} (Map={Utilities.GetCurrentMap()})");
+          return;
+         }
+         
+         if(IsGlobal || AmTarget)
+         {
+          try
+          {
+           ShipStatus.Instance.UpdateSystem(system, source, value);
+          }
+          catch(Exception es)
+          {
+           Hydra.Log.LogError($"[QueueUpdateSystem] Falló UpdateSystem({system}, val={value}) en {ShipStatus.Instance.GetIl2CppType().Name}: {ex}");
+		  }
+		  
+		  if(AmTarget) return;
+		 }
+		 
 			writer.StartMessage((byte)GameDataTypes.RpcFlag);
 			writer.WritePacked(ShipStatus.Instance.NetId);
 			writer.Write((byte)RpcCalls.UpdateSystem);
@@ -459,10 +479,33 @@ namespace HydraMenu.network
 
 		public void QueueUpdateSystem(PlayerControl source, SystemTypes system, MessageWriter msg)
 		{
+		    if(source == null || msg == null || ShipStatus.Instance == null || AmongUsClient.Instance == null)
+		    {
+		     Hydra.Log.LogError($"[QueueUpdateSystem] Null ref (msg): source={source != null}, msg={msg != null}, ship={ShipStatus.Instance != null}, client={AmongUsClient.Instance != null}, system={system}");
+		     return;
+		    }
+		    
+		    if(ShipStatus.Instance.Systems == null || !ShipStatus.Instance.Systems.ContainsKey(system))
+		    {
+		     Hydra.Log.LogWarning($"[QueueUpdateSystem] Sistema {system} no existe en {ShipStatus.Instance.GetIl2CppType().Name} (Map={Utilities.GetCurrentMap()})");
+		     return;
+		    }
+		    
 			if(IsGlobal || AmTarget)
 			{
 				MessageReader reader = MessageReader.Get(msg.ToByteArray(false));
-				ShipStatus.Instance.UpdateSystem(system, source, reader);
+				try
+				{
+				 ShipStatus.Instance.UpdateSystem(system, source, reader);
+				}
+				catch(Exception ex)
+				{
+				 Hydra.Log.LogError($"[QueueUpdateSystem] Falló UpdateSystem({system}, msg) en {ShipStatus.Instance.GetIl2CppType().Name}: {ex}");
+				 }
+				 finally
+				 {
+				  reader.Recycle();
+				 }
 
 				if(AmTarget) return;
 			}
@@ -731,79 +774,6 @@ namespace HydraMenu.network
 
 			writer.StartMessage((byte)GameDataTypes.RpcFlag);
 			writer.WritePacked(LobbyBehaviour.Instance.NetId);
-			writer.Write((byte)RpcCalls.LobbyTimeExpiring);
-			writer.WritePacked(timer);
-			writer.Write(false);
-			writer.EndMessage();
-
-			msgCount++;
-		}
-
-		public void QueueExtendLobbyTimer(int extensionId, bool successful = true, ExtensionFailureReasons failureReason = ExtensionFailureReasons.Invalid)
-		{
-			// This RPC is not handled by the client, it should instead wait for a response by the server
-			writer.StartMessage((byte)GameDataTypes.RpcFlag);
-			writer.WritePacked(LobbyBehaviour.Instance.NetId);
-			writer.Write((byte)RpcCalls.ExtendLobbyTimer);
-			writer.WritePacked(extensionId);
-			writer.Write(successful);
-			if(!successful)
-			{
-				writer.Write((byte)failureReason);
-			}
-			writer.EndMessage();
-
-			msgCount++;
-		}
-
-		public void QueueVanish(PlayerControl source)
-		{
-			if(IsGlobal || AmTarget)
-			{
-				source.SetRoleInvisibility(true, true, false);
-				source.HandleServerVanish();
-				if(AmTarget) return;
-			}
-
-			writer.StartMessage((byte)GameDataTypes.RpcFlag);
-			writer.WritePacked(source.NetId);
-			writer.Write((byte)RpcCalls.StartVanish);
-			writer.EndMessage();
-
-			msgCount++;
-		}
-
-		public void QueueAppear(PlayerControl source, bool shouldAnimate = true)
-		{
-			if(IsGlobal || AmTarget)
-			{
-				source.HandleServerAppear(shouldAnimate);
-				if(AmTarget) return;
-			}
-
-			writer.StartMessage((byte)GameDataTypes.RpcFlag);
-			writer.WritePacked(source.NetId);
-			writer.Write((byte)RpcCalls.StartAppear);
-			writer.Write(shouldAnimate);
-			writer.EndMessage();
-
-			msgCount++;
-		}
-
-		public void QueueSpiritGuideMessage(byte[] sprites)
-		{
-			if(IsGlobal || AmTarget)
-			{
-				MessageWriter spritesWriter = MessageWriter.Get(SendOption.None);
-				spritesWriter.WriteBytesAndSize(sprites);
-
-				ShipStatus.Instance.socialMediumFeedSystem.HandleSpiritGuideMessage(MessageReader.Get(spritesWriter.ToByteArray(false)));
-
-				if(AmTarget) return;
-			}
-
-			writer.StartMessage((byte)GameDataTypes.RpcFlag);
-			writer.WritePacked(ShipStatus.Instance.NetId);
 			writer.Write((byte)RpcCalls.SpiritGuideMessage);
 			writer.WriteBytesAndSize(sprites);
 			writer.EndMessage();
