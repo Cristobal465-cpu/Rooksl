@@ -271,6 +271,22 @@ namespace HydraMenu.ui
 			Styles.menuOpacity = Mathf.Clamp(configData.MenuOpacity, 0.0f, 1.0f);
 			scale = Mathf.Clamp(configData.UiScale, 0.5f, 2.5f);
 			Hydra.notifications.DisableNotifications = configData.DisableNotifications;
+			
+			UnityEngine.GUILayout.Label(
+			 HydraMenu.auth.BrowserAuth.HasToken
+			  ? $"Token guardado (len: {HydraMenu.auth.BrowserAuth.CachedToken.Length})"
+			  : "Sin token guardado"
+			);
+			
+			if (UnityEngine.GUILayout.Button("1. Abrir login en navegador"))
+			{
+			 HydraMenu.auth.BrowserAuth.OpenBrowserLogin();
+			}
+		}
+		
+		if (UnityEngine.GUILayout.Button("Borrar token"))
+		{
+		 HydraMenu.auth.BrowserAuth.ClearToken();
 		}
 	}
 }
