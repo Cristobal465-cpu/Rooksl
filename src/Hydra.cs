@@ -36,7 +36,19 @@ internal class Hydra : BasePlugin
 		Log.LogInfo("CHK 1: Antes de PatchAll");
 		try
 		{
-			harmony.PatchAll();
+			var tracePath = "/storage/emulated/0/Android/data/com.innersloth.spacemafia/files/BepInEx/patch_trace.txt";
+System.IO.File.WriteAllText(tracePath, "CHK 1: Inicio\n");
+
+// Sustituye "harmony" por el nombre real de tu campo Harmony en Hydra.cs
+foreach (var type in System.Reflection.Assembly.GetExecutingAssembly().GetTypes())
+{
+    System.IO.File.AppendAllText(tracePath, $"CHK PATCH: {type.FullName}\n");
+    harmony.CreateClassProcessor(type).Patch();
+}
+
+System.IO.File.AppendAllText(tracePath, "CHK 2: Despues de PatchAll\n");
+Log.LogInfo("CHK 2: Despues de PatchAll");
+
 		}
 		catch (System.Exception ex)
 		{
