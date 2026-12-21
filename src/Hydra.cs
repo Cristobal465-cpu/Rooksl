@@ -204,6 +204,7 @@ internal class Hydra : BasePlugin
 			catch (Exception ex)
 			{
 				Log.LogError($"Error en BrowserAuth.LoadToken: {ex}");
-			}
-		}
-	}
+			} // cierra catch
+		} // cierra Postfix()
+	} // cierra class OnGameLoad
+} // cierra class Hydra
