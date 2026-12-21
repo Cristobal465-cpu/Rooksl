@@ -36,25 +36,16 @@ internal class Hydra : BasePlugin
 		Log.LogInfo("CHK 1: Antes de PatchAll");
 		try
 		{
-			var tracePath = "/storage/emulated/0/Android/data/com.innersloth.spacemafia/files/BepInEx/patch_trace.txt";
-System.IO.File.WriteAllText(tracePath, "CHK 1: Inicio\n");
-
-// Sustituye "harmony" por el nombre real de tu campo Harmony en Hydra.cs
-foreach (var type in System.Reflection.Assembly.GetExecutingAssembly().GetTypes())
-{
-    System.IO.File.AppendAllText(tracePath, $"CHK PATCH: {type.FullName}\n");
-    harmony.CreateClassProcessor(type).Patch();
-}
-
-System.IO.File.AppendAllText(tracePath, "CHK 2: Despues de PatchAll\n");
-Log.LogInfo("CHK 2: Despues de PatchAll");
-
+			harmony.PatchAll();
 		}
 		catch (System.Exception ex)
 		{
 			_harmonyFailed = true;
 			Log.LogError($"Error en Harmony: {ex}");
 		}
+
+		Log.LogInfo("CHK 2: Antes de config.Initialize");
+		config.Initialize();
 
 		Log.LogInfo($"Plugin {MyPluginInfo.PLUGIN_GUID} has loaded (esperando MainMenuManager.Awake)!");
 	}
@@ -82,22 +73,12 @@ Log.LogInfo("CHK 2: Despues de PatchAll");
 				_componentsInitialized = true;
 				Log.LogInfo("CHK 3: Creando componentes en MainMenuManager.Awake");
 
-				try { mainUI = _instance.AddComponent<MainUI>(); }
-				catch (System.Exception ex) { Log.LogError($"Falló MainUI: {ex}"); }
+				mainUI = _instance.AddComponent<MainUI>();
+				notifications = _instance.AddComponent<NotificationManager>();
+				modules = _instance.AddComponent<ModuleManager>();
+				routines = _instance.AddComponent<RoutineManager>();
 
-				try { notifications = _instance.AddComponent<NotificationManager>(); }
-				catch (System.Exception ex) { Log.LogError($"Falló NotificationManager: {ex}"); }
-
-				try { routines = _instance.AddComponent<RoutineManager>(); }
-				catch (System.Exception ex) { Log.LogError($"Falló RoutineManager: {ex}"); }
-
-				try { modules = _instance.AddComponent<ModuleManager>(); }
-				catch (System.Exception ex) { Log.LogError($"Falló ModuleManager: {ex}"); }
-
-				Log.LogInfo("CHK 4: Antes de config.Initialize");
-				config.Initialize();
-
-				if (_harmonyFailed && notifications != null)
+				if (_harmonyFailed)
 				{
 					notifications.Send("Fatal Error", "Harmony patches failed to load.", 9999);
 				}
@@ -116,4 +97,3 @@ Log.LogInfo("CHK 2: Despues de PatchAll");
 			ModManager.Instance.ShowModStamp();
 		}
 	}
-}
