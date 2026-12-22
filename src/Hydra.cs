@@ -25,7 +25,6 @@ internal class Hydra : BasePlugin
 
 	// Ajusta a 120 si tu pantalla soporta 120 Hz
 	internal const int TargetFps = 90;
-	private static bool _vsyncAttempted;
 	private static bool _qualityApplied;
 
 	private static readonly Harmony harmony = new Harmony(MyPluginInfo.PLUGIN_GUID);
@@ -40,9 +39,6 @@ internal class Hydra : BasePlugin
 	{
 		_instance = this;
 		Log = base.Log;
-
-		// Aplicar FPS desde el primer instante al cargar el plugin
-		ApplyTargetFps();
 
 		Log.LogInfo("CHK 1: Antes de parchear OnGameLoad");
 		try
@@ -86,17 +82,23 @@ internal class Hydra : BasePlugin
 
 		try
 		{
-			if (UnityEngine.Application.targetFrameRate != TargetFps)
-			{
-				UnityEngine.Application.targetFrameRate = TargetFps;
-				Log?.LogInfo($"[FPS] targetFrameRate ajustado a {TargetFps}");
-			}
-		}
-		catch (Exception ex)
+		
+		internal static void ApplyTargetFps()
+{
+	try
+	{
+		if (UnityEngine.Application.targetFrameRate != TargetFps)
 		{
-			Log?.LogWarning($"[FPS] Error ajustando targetFrameRate: {ex.Message}");
+			UnityEngine.Application.targetFrameRate = TargetFps;
+			Log?.LogInfo($"[FPS] targetFrameRate ajustado a {TargetFps}");
 		}
 	}
+	catch (Exception ex)
+	{
+		Log?.LogWarning($"[FPS] Error ajustando targetFrameRate: {ex.Message}");
+	}
+}
+
 
 	private static void SetQualityProperty(string propName, object value)
 	{
