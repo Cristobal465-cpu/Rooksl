@@ -62,6 +62,12 @@ namespace HydraMenu.auth
 				nameof(SignInFail_Prefix),
 				"AccountManager.SignInFail"
 			);
+            TryPatchPrefix(
+                harmony,
+                AccessTools.Method(typeof(EOSManager), "QueryKWSPermissions"),
+                nameof(QueryKWSPermissions_Prefix),
+                "EOSManager.QueryKWSPermissions"
+			);
 
 			// Parches de GooglePlayGames (resueltos en ejecucion en Android)
 			if (pgpType != null)
