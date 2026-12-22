@@ -139,7 +139,7 @@ internal class Hydra : BasePlugin
 				File.AppendAllText(traceFile, "CHK 3.5: Instalando EOSFlowTrace\n");
 				try
 				{
-					global::Hydra.EOSFlowTrace.Install(harmony, Log);
+					// global::Hydra.EOSFlowTrace.Install(harmony, Log);
 					File.AppendAllText(traceFile, "CHK 3.6: EOSFlowTrace instalado\n");
 				}
 				catch (Exception ex)
