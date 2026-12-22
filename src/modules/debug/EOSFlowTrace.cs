@@ -149,11 +149,17 @@ namespace Hydra
             int fail = 0;
 
             _eosManagerType = AccessTools.TypeByName("EOSManager");
-            if (PatchByRefMethods)
-                PatchEosSdkLogger(harmony, _eosManagerType, ref ok, ref fail);
-            else
-                Emit(LogLevel.Info, "[EOS-SIG] SKIP (ByRef) EOSManager.HandleEosLogging");
-            
+            if (_eosManagerType != null)
+            {
+                if (PatchByRefMethods)
+                {
+                    PatchEosSdkLogger(harmony, _eosManagerType, ref ok, ref fail);
+                }
+                else
+                {
+                    Emit(LogLevel.Info, "[EOS-SIG] SKIP (ByRef) EOSManager.HandleEosLogging");
+                }
+
                 PatchByNames(harmony, _eosManagerType, CoreEosMethods, ref ok, ref fail);
                 PatchByNames(harmony, _eosManagerType, ExtraCoreEosMethods, ref ok, ref fail);
                 PatchByNames(harmony, _eosManagerType, PlatformAndErrorEosMethods, ref ok, ref fail);
