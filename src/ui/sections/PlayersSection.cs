@@ -45,7 +45,7 @@ namespace HydraMenu.ui.sections
 		}
 
 		public static PlayerControl selectedPlayer;
-		private Vector2 subsectionScrollVector;
+		private static bool _canDrawColorBar = true;		
 
 		private Controls.PlayerColors selectedColor = Controls.PlayerColors.Red;
 		private int selectedVent = 0;
@@ -61,59 +61,79 @@ namespace HydraMenu.ui.sections
 			selectedPlayer = PlayerControl.AllPlayerControls[newPosition];
 		}
 
-		public override void Render()
-		{
-			if(PlayerControl.AllPlayerControls.Count == 0)
-			{
-				GUILayout.Label("There are currently no online players.");
-				return;
-			}
+	public override void Render()
+ 	{
+ 		if(PlayerControl.AllPlayerControls.Count == 0)
+ 		{
+ 			GUILayout.Label("There are currently no online players.");
+ 			return;
+ 		}
 
-			GUI.Box(new Rect(0, 0, PlayerPaneSize.x, PlayerPaneSize.y), "", Styles.MainBox);
+ 		GUILayout.BeginHorizontal();
 
-			for(byte i = 0; i < PlayerControl.AllPlayerControls.Count; i++)
-			{
-				PlayerControl player = PlayerControl.AllPlayerControls[i];
-				// Wait for player data to fully load
-				if(player.Data == null) continue;
+ 		// Columna izquierda: lista de jugadores (sin BeginArea ni altura fija)
+ 		GUILayout.BeginVertical(Styles.MainBox, GUILayout.Width(PlayerPaneSize.x));
+ 		for(byte i = 0; i < PlayerControl.AllPlayerControls.Count; i++)
+ 		{
+ 			PlayerControl player = PlayerControl.AllPlayerControls[i];
+ 			// Wait for player data to fully load
+ 			if(player == null || player.Data == null) continue;
 
-				RenderPlayerSelection(i, player);
+ 			RenderPlayerSelection(i, player);
+ 		}
+ 		GUILayout.EndVertical();
 
-				if(player == selectedPlayer)
-				{
-					GUILayout.BeginArea(new Rect(PlayerPaneSize.x, 0, PlayerOptionsSize.x, PlayerOptionsSize.y));
-					subsectionScrollVector = GUILayout.BeginScrollView(subsectionScrollVector);
+ 		GUILayout.Space(6f * MainUI.scale);
 
-					RenderPlayerControls(player);
+ 		// Columna derecha: usa el scroll unico de MainUI.cs (igual que Host)
+ 		float optionsWidth = Mathf.Max(120f, PlayerOptionsSize.x - (36f * MainUI.scale));
+ 		GUILayout.BeginVertical(GUILayout.Width(optionsWidth));
+ 		if(selectedPlayer != null && selectedPlayer.Data != null)
+ 		{
+ 			RenderPlayerControls(selectedPlayer);
+ 		}
+ 		else
+ 		{
+ 			GUILayout.Label("Select a player from the list.");
+ 		}
+ 		GUILayout.EndVertical();
 
-					GUILayout.EndScrollView();
-					GUILayout.EndArea();
-				}
-			}
-		}
+ 		GUILayout.EndHorizontal();
+ 	}
 
-		private void RenderPlayerSelection(byte position, PlayerControl player)
-		{
-			Rect playerInfo = new Rect(0, position * PlayerButtonSize.y, PlayerButtonSize.x, PlayerButtonSize.y);
+ 	private void RenderPlayerSelection(byte position, PlayerControl player)
+ 	{
+ 		string playerName = $"{player.Data.PlayerName}\n{player.Data.RoleType}";
+ 		GUIStyle style = player == selectedPlayer ? Styles.PlayerBoxActive : Styles.PlayerBox;
 
-			string playerName = player.Data.PlayerName;
-			playerName += $"\n<color=\"{GetRoleColor(player.Data.RoleType)}\">{player.Data.RoleType}</color>";
+ 		if(AmongUsClient.Instance != null && player.OwnerId == AmongUsClient.Instance.HostId)
+ 		{
+ 			style.normal.textColor = new Color(1.0f, 0.84f, 0.0f); // #FFD700
+ 		}
 
-			GUIStyle style = player == selectedPlayer ? Styles.PlayerBoxActive : Styles.PlayerBox;
+ 		if(GUILayout.Button(playerName, style, GUILayout.Width(PlayerPaneSize.x), GUILayout.Height(PlayerButtonSize.y)))
+ 		{
+ 			selectedPlayer = player;
+ 		}
 
-			if(player.OwnerId == AmongUsClient.Instance.HostId)
-			{
-				style.normal.textColor = new Color(1.0f, 0.84f, 0.0f); // #FFD700
-			}
-
-			if(GUI.Button(playerInfo, playerName, style))
-			{
-				selectedPlayer = player;
-			}
-
-			Rect playerColor = new Rect(0, position * PlayerButtonSize.y, PlayerColorBoxSize.x, PlayerColorBoxSize.y);
-			Controls.DrawCrewmateColorBox(playerColor, player.Data);
-		}
+ 		if(_canDrawColorBar && Event.current != null && Event.current.type == EventType.Repaint)
+ 		{
+ 			try
+ 			{
+ 				Rect lastRect = GUILayoutUtility.GetLastRect();
+ 				if(lastRect.width > 0f && lastRect.height > 0f)
+ 				{
+ 					Rect playerColor = new Rect(lastRect.x, lastRect.y, PlayerColorBoxSize.x, lastRect.height);
+ 					Controls.DrawCrewmateColorBox(playerColor, player.Data);
+ 				}
+ 			}
+ 			catch(Exception ex)
+ 			{
+ 				_canDrawColorBar = false;
+ 				Hydra.Log.LogWarning($"[PlayersSection] Barra de color desactivada en Android: {ex.Message}");
+ 			}
+ 		}
+ 	}
 
 		private string GetRoleColor(RoleTypes role)
 		{
