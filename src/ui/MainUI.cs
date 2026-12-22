@@ -190,32 +190,32 @@ namespace HydraMenu.ui
 						}
 
 						if (GUILayout.Button("Borrar token"))
-			            {
-			           	HydraMenu.auth.BrowserAuth.ClearToken();
-			            }
+			{
+				HydraMenu.auth.BrowserAuth.ClearToken();
+			}
 
-			            // --- PEGA ESTO ENTRE LA LÍNEA 195 Y LA 196 ---
-			            if (HydraMenu.auth.BrowserAuth.HasToken && GUILayout.Button("3. Reintentar login"))
-			            {
-				        try
-				        {
-					     if (EOSManager.Instance != null)
-					     {
-						  EOSManager.Instance.LoginFromAccountTab();
-					     }
-					     else
-					     {
-						  Hydra.Log.LogWarning("[BrowserAuth] EOSManager.Instance es null.");
-					     }
-				        }
-				        catch (System.Exception ex)
-				        {
-					     Hydra.Log.LogError($"[BrowserAuth] Error al reintentar login: {ex}");
-				        }
-			           }
-					   // --------------------------------------------
-		              }
-				finally
+			if (HydraMenu.auth.BrowserAuth.HasToken && GUILayout.Button("3. Reintentar login"))
+			{
+				try
+				{
+					if (EOSManager.Instance != null)
+					{
+						EOSManager.Instance.LoginFromAccountTab();
+					}
+					else
+					{
+						Hydra.Log.LogWarning("[BrowserAuth] EOSManager.Instance es null.");
+					}
+				}
+				catch (System.Exception ex)
+				{
+					Hydra.Log.LogError($"[BrowserAuth] Error al reintentar login: {ex}");
+				}
+			} // 1. Cierra if (HasToken && Button "3. Reintentar login")
+		}     // 2. Cierra if (currentSection is MenuSection)
+	}         // 3. Cierra el try de las líneas 168-169
+	finally
+
 				{
 					GUILayout.EndScrollView();
 				}
