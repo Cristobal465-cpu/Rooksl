@@ -164,9 +164,12 @@ namespace HydraMenu.ui
 			GUILayout.BeginArea(featureAreaRect);
 			try
 			{
+				bool useOuterScroll = !(currentSection is PlayerSection);
+				if (useOuterScroll)
+				{
 				currentSection.scrollVector = GUILayout.BeginScrollView(currentSection.scrollVector);
 				try
-				{
+					}
 					try
 {
     currentSection.Render();
@@ -232,7 +235,6 @@ catch (System.Exception ex)
 			{
 				GUILayout.EndArea();
 			}
-		}
 
 		private void HandleBoxMovement()
 		{
