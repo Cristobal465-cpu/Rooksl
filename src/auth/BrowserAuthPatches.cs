@@ -355,5 +355,76 @@ namespace HydraMenu.auth
 		{
 			Hydra.Log.LogWarning($"[BrowserAuth] AccountManager.SignInFail({error})");
 		}
-	}
+
+		private static object SafeGetMember(object target, string name)
+{
+    try { return GetMemberValue(target, name); }
+    catch (Exception ex) { return $"err:{ex.GetType().Name}"; }
+}
+
+private static string SafeText(string value)
+{
+    if (string.IsNullOrEmpty(value)) return "empty";
+    if (value.StartsWith("err:", StringComparison.Ordinal)) return value;
+    return value.Length > 8 ? $"{value.Substring(0, 4)}...{value.Substring(value.Length - 4)} (len={value.Length})" : value;
+}
+
+private static string DescribeJwtMeta(string token)
+{
+    try
+    {
+        string[] parts = token.Split('.');
+        if (parts.Length != 3) return "no_jwt";
+
+        string payload = parts[1].Replace('-', '+').Replace('_', '/');
+        switch (payload.Length % 4)
+        {
+            case 2: payload += "=="; break;
+            case 3: payload += "="; break;
+        }
+
+        string json = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(payload));
+        using (var doc = System.Text.Json.JsonDocument.Parse(json))
+        {
+            var root = doc.RootElement;
+            string iss = root.TryGetProperty("iss", out var issEl) ? issEl.GetString() : "n/a";
+            string expInfo = "n/a";
+            if (root.TryGetProperty("exp", out var expEl) && expEl.TryGetInt64(out long exp))
+            {
+                long diff = exp - DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                expInfo = diff >= 0 ? $"vigente (+{diff}s)" : $"EXPIRADO ({diff}s)";
+            }
+            return $"iss='{iss}', exp={expInfo}";
+        }
+    }
+    catch (Exception ex)
+    {
+        return $"jwt_meta_err:{ex.Message}";
+    }
+}
+
+private static bool QueryKWSPermissions_Prefix(EOSManager __instance)
+{
+    object userIdObj = SafeGetMember(__instance, "userId");
+    string puid = SafeGetMember(__instance, "ProductUserId") as string;
+    string kwsId = SafeGetMember(__instance, "kwsUserId") as string;
+    object isMinor = SafeGetMember(__instance, "isKWSMinor");
+    string devPuid = SafeGetMember(__instance, "DeviceIDProductUserId") as string;
+    object platformIface = SafeGetMember(__instance, "platformInterface");
+
+    Hydra.Log.LogInfo(
+        $"[BrowserAuth] [QueryKWSPermissions] userIdNull={userIdObj == null}, puid='{SafeText(puid)}', " +
+        $"kwsId='{SafeText(kwsId)}', isMinor={isMinor}, devPuid='{SafeText(devPuid)}', platformIface={platformIface != null}"
+    );
+
+    bool invalidPuid = string.IsNullOrEmpty(puid) || puid.StartsWith("err:", StringComparison.Ordinal);
+    if (SkipKwsPermissions || userIdObj == null || invalidPuid)
+    {
+        Hydra.Log.LogWarning("[BrowserAuth] Saltando QueryKWSPermissions para evitar cierre nativo.");
+        return false;
+    }
+
+    return true;
+    }
+  }
 }
