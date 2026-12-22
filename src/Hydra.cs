@@ -66,39 +66,19 @@ internal class Hydra : BasePlugin
 
 	internal static void ApplyTargetFps()
 	{
-		if (!_vsyncAttempted)
-		{
-			_vsyncAttempted = true;
-			try
-			{
-				// Solo se asigna (sin leerlo, porque get_vSyncCount está recortado en Android)
-				UnityEngine.QualitySettings.vSyncCount = 0;
-			}
-			catch (Exception ex)
-			{
-				Log?.LogWarning($"[FPS] set_vSyncCount no disponible en esta build: {ex.Message}");
-			}
-		}
-
 		try
 		{
-		
-		internal static void ApplyTargetFps()
-{
-	try
-	{
-		if (UnityEngine.Application.targetFrameRate != TargetFps)
+			if (UnityEngine.Application.targetFrameRate != TargetFps)
+			{
+				UnityEngine.Application.targetFrameRate = TargetFps;
+				Log?.LogInfo($"[FPS] targetFrameRate ajustado a {TargetFps}");
+			}
+		}
+		catch (Exception ex)
 		{
-			UnityEngine.Application.targetFrameRate = TargetFps;
-			Log?.LogInfo($"[FPS] targetFrameRate ajustado a {TargetFps}");
+			Log?.LogWarning($"[FPS] Error ajustando targetFrameRate: {ex.Message}");
 		}
 	}
-	catch (Exception ex)
-	{
-		Log?.LogWarning($"[FPS] Error ajustando targetFrameRate: {ex.Message}");
-	}
-}
-
 
 	private static void SetQualityProperty(string propName, object value)
 	{
@@ -115,8 +95,9 @@ internal class Hydra : BasePlugin
 				? Enum.ToObject(prop.PropertyType, value)
 				: Convert.ChangeType(value, prop.PropertyType);
 
+			Log?.LogInfo($"[Calidad] Aplicando {propName} = {converted}");
 			prop.SetValue(null, converted);
-			Log?.LogInfo($"[Calidad] {propName} = {converted}");
+			Log?.LogInfo($"[Calidad] {propName} aplicado OK");
 		}
 		catch (Exception ex)
 		{
