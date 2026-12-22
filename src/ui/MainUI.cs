@@ -167,8 +167,16 @@ namespace HydraMenu.ui
 				currentSection.scrollVector = GUILayout.BeginScrollView(currentSection.scrollVector);
 				try
 				{
-					currentSection.Render();
-
+					try
+{
+    currentSection.Render();
+}
+catch (System.Exception ex)
+{
+    GUILayout.Label($"Error en {currentSection.GetType().Name}: {ex.Message}");
+    GUILayout.Label(ex.StackTrace ?? "");
+}
+					
 					if (currentSection is MenuSection)
 					{
 						GUILayout.Space(10f * scale);
