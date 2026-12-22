@@ -86,46 +86,25 @@ namespace HydraMenu.ui
 			return (int)GUILayout.HorizontalSlider(currentVent, firstKey, vents.Count - 1);
 		}
 
-		public static void PlayerSpecificToggle(string label, IPlayerSpecificToggle feature, PlayerControl selectedPlayer)
+				public static void PlayerSpecificToggle(string label, IPlayerSpecificToggle feature, PlayerControl selectedPlayer)
 		{
-			GUIStyle toggle = new GUIStyle(GUI.skin.toggle);
-			// We do not want the toggle to appear as enabled if selectedPlayer and currentPlayer are both null
 			bool isCurrentSelection = selectedPlayer != null && selectedPlayer == feature.GetTarget();
+			bool newState = GUILayout.Toggle(isCurrentSelection, label);
 
-			if(isCurrentSelection)
+			if(newState != isCurrentSelection)
 			{
-				toggle.normal = toggle.onNormal;
-				toggle.active = toggle.onActive;
-				toggle.hover = toggle.onHover;
-			}
-
-			// The GUILayout::Toggle function always returns the current state of the toggle
-			// It is possible to determine when the toggle is changed, however it requires messy hacks involving getters and setters
-			// Using a GUILayout.Button disguised as a toggle that triggers only when the button is pressed is more practical here
-			if(GUILayout.Button(label, toggle))
-			{
-				feature.SetTarget(isCurrentSelection ? null : selectedPlayer);
+				feature.SetTarget(newState ? selectedPlayer : null);
 			}
 		}
 
 		public static void PlayerSpecificToggle(string label, IMultiPlayerSpecificToggle feature, PlayerControl selectedPlayer)
 		{
-			GUIStyle toggle = new GUIStyle(GUI.skin.toggle);
 			bool isSelected = selectedPlayer != null && feature.IsTarget(selectedPlayer);
+			bool newState = GUILayout.Toggle(isSelected, label);
 
-			if(isSelected)
+			if(newState != isSelected && selectedPlayer != null)
 			{
-				toggle.normal = toggle.onNormal;
-				toggle.active = toggle.onActive;
-				toggle.hover = toggle.onHover;
-			}
-
-			// The GUILayout::Toggle function always returns the current state of the toggle
-			// It is possible to determine when the toggle is changed, however it requires messy hacks involving getters and setters
-			// Using a GUILayout.Button disguised as a toggle that triggers only when the button is pressed is more practical here
-			if(GUILayout.Button(label, toggle) && selectedPlayer != null)
-			{
-				if(!isSelected)
+				if(newState)
 				{
 					feature.AddTarget(selectedPlayer);
 				}
@@ -138,19 +117,12 @@ namespace HydraMenu.ui
 
 		public static void GlobalPlayerSpecificToggle(string label, IGlobalPlayerToggle feature)
 		{
-			GUIStyle toggle = new GUIStyle(GUI.skin.toggle);
 			bool enabled = feature.IsGlobal();
+			bool newState = GUILayout.Toggle(enabled, label);
 
-			if(enabled)
+			if(newState != enabled)
 			{
-				toggle.normal = toggle.onNormal;
-				toggle.active = toggle.onActive;
-				toggle.hover = toggle.onHover;
-			}
-
-			if(GUILayout.Button(label, toggle))
-			{
-				feature.SetGlobal(!enabled);
+				feature.SetGlobal(newState);
 			}
 		}
 
