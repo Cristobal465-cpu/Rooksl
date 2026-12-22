@@ -49,12 +49,12 @@ namespace HydraMenu.auth
 				nameof(GetPlatformAuthToken_Prefix),
 				"EOSManager.GetPlatformAuthToken"
 			);
-			TryPatchPrefix(
+				TryPatchPrefix(
 				harmony,
-				AccessTools.Method(typeof(EOSManager), nameof(EOSManager.OnGoogleAuthenticated)),
+				AccessTools.Method(typeof(EOSManager), "OnGoogleAuthenticated"),
 				nameof(OnGoogleAuthenticated_Prefix),
 				"EOSManager.OnGoogleAuthenticated"
-			);
+			);			
 			TryPatchPrefix(
 				harmony,
 				AccessTools.Method(typeof(AccountManager), nameof(AccountManager.SignInFail)),
