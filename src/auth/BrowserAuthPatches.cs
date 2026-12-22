@@ -11,6 +11,7 @@ namespace HydraMenu.auth
 		private static Type _androidClientType;
 		private static Type _authStateType;
 		private static Type _signInStatusType;
+		private const bool SkipKwsPermissions = false; // Cambia a true si sigue cerrándose sin EOSFlowTrace		
 
 		public static void Apply(Harmony harmony)
 		{
