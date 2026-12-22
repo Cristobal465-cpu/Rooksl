@@ -45,7 +45,9 @@ namespace HydraMenu.ui.sections
 		}
 
 		public static PlayerControl selectedPlayer;
-		private static bool _canDrawColorBar = true;		
+		private static bool _canDrawColorBar = true;
+        private Vector2 playerListScroll;
+        private Vector2 subsectionScrollVector;		
 
 		private Controls.PlayerColors selectedColor = Controls.PlayerColors.Red;
 		private int selectedVent = 0;
@@ -61,45 +63,79 @@ namespace HydraMenu.ui.sections
 			selectedPlayer = PlayerControl.AllPlayerControls[newPosition];
 		}
 
-	public override void Render()
- 	{
- 		if(PlayerControl.AllPlayerControls.Count == 0)
- 		{
- 			GUILayout.Label("There are currently no online players.");
- 			return;
- 		}
+		public override void Render()
+	    {
+		if (PlayerControl.AllPlayerControls.Count == 0)
+		{
+			GUILayout.Label("There are currently no online players.");
+			return;
+		}
 
- 		GUILayout.BeginHorizontal();
+		float panelHeight = Mathf.Max(100f, PlayerPaneSize.y - (16f * MainUI.scale));
+		float leftWidth = PlayerPaneSize.x + (14f * MainUI.scale);
+		float rightWidth = Mathf.Max(120f, PlayerOptionsSize.x - (36f * MainUI.scale));
 
- 		// Columna izquierda: lista de jugadores (sin BeginArea ni altura fija)
- 		GUILayout.BeginVertical(Styles.MainBox, GUILayout.Width(PlayerPaneSize.x));
- 		for(byte i = 0; i < PlayerControl.AllPlayerControls.Count; i++)
- 		{
- 			PlayerControl player = PlayerControl.AllPlayerControls[i];
- 			// Wait for player data to fully load
- 			if(player == null || player.Data == null) continue;
+		GUILayout.BeginHorizontal();
+		try
+		{
+			// Columna izquierda fija (con su propio scroll si hay muchos jugadores)
+			GUILayout.BeginVertical(Styles.MainBox, GUILayout.Width(leftWidth), GUILayout.Height(panelHeight));
+			try
+			{
+				playerListScroll = GUILayout.BeginScrollView(playerListScroll);
+				try
+				{
+					for (byte i = 0; i < PlayerControl.AllPlayerControls.Count; i++)
+					{
+						PlayerControl player = PlayerControl.AllPlayerControls[i];
+						if (player == null || player.Data == null) continue;
 
- 			RenderPlayerSelection(i, player);
- 		}
- 		GUILayout.EndVertical();
+						RenderPlayerSelection(i, player);
+					}
+				}
+				finally
+				{
+					GUILayout.EndScrollView();
+				}
+			}
+			finally
+			{
+				GUILayout.EndVertical();
+			}
 
- 		GUILayout.Space(6f * MainUI.scale);
+			GUILayout.Space(6f * MainUI.scale);
 
- 		// Columna derecha: usa el scroll unico de MainUI.cs (igual que Host)
- 		float optionsWidth = Mathf.Max(120f, PlayerOptionsSize.x - (36f * MainUI.scale));
- 		GUILayout.BeginVertical(GUILayout.Width(optionsWidth));
- 		if(selectedPlayer != null && selectedPlayer.Data != null)
- 		{
- 			RenderPlayerControls(selectedPlayer);
- 		}
- 		else
- 		{
- 			GUILayout.Label("Select a player from the list.");
- 		}
- 		GUILayout.EndVertical();
-
- 		GUILayout.EndHorizontal();
- 	}
+			// Columna derecha independiente (baja sin mover la lista izquierda)
+			GUILayout.BeginVertical(GUILayout.Width(rightWidth), GUILayout.Height(panelHeight));
+			try
+			{
+				subsectionScrollVector = GUILayout.BeginScrollView(subsectionScrollVector);
+				try
+				{
+					if (selectedPlayer != null && selectedPlayer.Data != null)
+					{
+						RenderPlayerControls(selectedPlayer);
+					}
+					else
+					{
+						GUILayout.Label("Select a player from the list.");
+					}
+				}
+				finally
+				{
+					GUILayout.EndScrollView();
+				}
+			}
+			finally
+			{
+				GUILayout.EndVertical();
+			}
+		}
+		finally
+		{
+			GUILayout.EndHorizontal();
+		}
+	}
 
  	private void RenderPlayerSelection(byte position, PlayerControl player)
  	{
@@ -111,7 +147,7 @@ namespace HydraMenu.ui.sections
  			style.normal.textColor = new Color(1.0f, 0.84f, 0.0f); // #FFD700
  		}
 
- 		if(GUILayout.Button(playerName, style, GUILayout.Width(PlayerPaneSize.x), GUILayout.Height(PlayerButtonSize.y)))
+ 		if(GUILayout.Button(playerName, style, GUILayout.Width(PlayerPaneSize.x), GUILayout.Height(PlayerButtonSize.y)))			
  		{
  			selectedPlayer = player;
  		}
