@@ -230,7 +230,11 @@ catch (System.Exception ex)
 	finally
 
 				{
-					GUILayout.EndScrollView();
+if (useOuterScroll)
+{
+	GUILayout.EndScrollView();
+					}
+		
 				}
 			}
 			finally
