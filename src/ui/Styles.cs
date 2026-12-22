@@ -96,9 +96,9 @@ namespace HydraMenu.ui
 
 				style.normal.textColor = ColorValues[UIColors.White];
 				style.alignment = TextAnchor.MiddleLeft;
-				// clipping = TextClipping.Clip; // Desactivado: Unity recortó GUIStyle::set_clipping en Android				
+				// clipping = TextClipping.Clip; // Desactivado: Unity recortó GUIStyle::set_clipping en Android
 				style.padding.left = (int)(10 * MainUI.scale);
-				style.richText = true;
+				// style.richText = true; // Desactivado: Unity recortó GUIStyle::set_richText en Android
 				style.fontSize = (int)(13 * MainUI.scale);
 
 				return style;
@@ -116,9 +116,9 @@ namespace HydraMenu.ui
 
 				style.normal.textColor = ColorValues[UIColors.White];
 				style.alignment = TextAnchor.MiddleLeft;
-				// clipping = TextClipping.Clip; // Desactivado: Unity recortó GUIStyle::set_clipping en Android				
+				// clipping = TextClipping.Clip; // Desactivado: Unity recortó GUIStyle::set_clipping en Android
 				style.padding.left = (int)(10 * MainUI.scale);
-				style.richText = true;
+				// style.richText = true; // Desactivado: Unity recortó GUIStyle::set_richText en Android
 				style.fontSize = (int)(13 * MainUI.scale);
 
 				return style;
