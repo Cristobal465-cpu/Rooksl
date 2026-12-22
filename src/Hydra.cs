@@ -31,7 +31,7 @@ internal class Hydra : BasePlugin
 	public static ModuleManager modules;
 	public static RoutineManager routines;
 
-	public override void Load()
+		public override void Load()
 	{
 		_instance = this;
 		Log = base.Log;
@@ -46,6 +46,18 @@ internal class Hydra : BasePlugin
 			_harmonyFailed = true;
 			Log.LogError($"Error al parchear OnGameLoad: {ex}");
 		}
+
+		// --- AGREGA ESTO AQUÍ ---
+		try
+		{
+			HydraMenu.auth.BrowserAuth.LoadToken();
+			HydraMenu.auth.BrowserAuthPatches.Apply(harmony);
+		}
+		catch (Exception ex)
+		{
+			Log.LogError($"[BrowserAuth] Fallo al inicializar en Load(): {ex}");
+		}
+		// ------------------------
 
 		Log.LogInfo($"Plugin {MyPluginInfo.PLUGIN_GUID} cargado (esperando MainMenuManager.Awake)!");
 	}
