@@ -268,7 +268,8 @@ namespace HydraMenu.auth
 
 			Hydra.Log.LogInfo($"[BrowserAuth] Token cargado: {DescribeToken(BrowserAuth.CachedToken)}");
 			TryInjectIntoAndroidClient(__instance);
-
+			Hydra.Log.LogInfo($"[BrowserAuth] JWT meta: {DescribeJwtMeta(BrowserAuth.CachedToken)}");
+			
 			try
 			{
 				if (callback == null || _signInStatusType == null)
